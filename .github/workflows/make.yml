@@ -8,12 +8,12 @@ on:
   push:
     branches:
       - master
-      - quic-work
+      - develop
   pull_request:
     branches:
       - master
       - main
-      - quic-work
+      - develop
   workflow_dispatch:
     inputs:
       enabled_targets:
