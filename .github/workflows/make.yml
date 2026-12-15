@@ -3,17 +3,13 @@ name: Make
 on:
   schedule:
     - cron: '0 0 1 * *'
-  # other branches are built through their pull request: a push trigger on them as well
-  # would run every job twice
   push:
     branches:
-      - master
-      - develop
+      - "**"
   pull_request:
     branches:
       - master
       - main
-      - develop
   workflow_dispatch:
     inputs:
       enabled_targets:
