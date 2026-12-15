@@ -870,7 +870,7 @@ type
     /// <summary>The socket options of the sockets a test lets the client or server open: the
     /// defaults, where the emulated system can pass the control data of segmentation and
     /// coalescing (NoSegmentReason), else without either.</summary>
-    class function Options(ADualStack: Boolean = False): TQuicUdpSocketOptions; static;
+    class function Options: TQuicUdpSocketOptions; static;
     /// <summary>A UDP socket bound to ALocal, to hand to a client or server in place of an address.
     /// Where the emulated system cannot pass the segment size (NoSegmentReason) it does not
     /// segment.</summary>
@@ -3297,14 +3297,17 @@ end;
 
 class function TSupportQuicLoopback.OpenSocket(const ALocal: TQuicAddress;
   ADualStack: Boolean): IQuicSegmentedDatagramSocket;
+var
+  LOptions: TQuicUdpSocketOptions;
 begin
-  Result := TQuicUdpSocket.Open(ALocal, Options(ADualStack)) as IQuicSegmentedDatagramSocket;
+  LOptions := Options;
+  LOptions.DualStack := ADualStack;
+  Result := TQuicUdpSocket.Open(ALocal, LOptions) as IQuicSegmentedDatagramSocket;
 end;
 
-class function TSupportQuicLoopback.Options(ADualStack: Boolean): TQuicUdpSocketOptions;
+class function TSupportQuicLoopback.Options: TQuicUdpSocketOptions;
 begin
   Result := TQuicUdpSocketOptions.Default;
-  Result.DualStack := ADualStack;
   if TSupportQuicQemuUser.IsActiveBigEndian then
   begin
     Result.Segmentation := False;
