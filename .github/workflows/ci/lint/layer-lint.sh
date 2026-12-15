@@ -31,7 +31,7 @@ shared_helpers='ArrayUtilities KeyOf BinaryPrimitives BitOperations DynamicLibra
 # Rule 7 also passes these (no leading T), and the pointer type of each (leading P): private types
 # nested in a class, which cannot clash. The lint goes by name, so a top-level type with one of
 # these names would still be wrong and would pass
-nested_names='PollFunc PollFd NetAddrInfo GetAddrInfoFunc FreeAddrInfoProc AddrInfoView'
+nested_names='PollCount PollFunc PollFd NetAddrInfo GetAddrInfoFunc FreeAddrInfoProc AddrInfoView'
 
 work="$(mktemp -d 2>/dev/null || mktemp -d -t layer-lint)"
 trap 'rm -rf "$work"' EXIT
