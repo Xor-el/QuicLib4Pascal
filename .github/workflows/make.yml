@@ -16,7 +16,7 @@ on:
         description: >-
           Comma-separated list of targets to run (leave empty for the default set).
           Valid IDs: linux-x64, linux-arm64, linux-x64-scalar, linux-arm64-scalar,
-          windows-x64, windows-2022, macos-arm64, macos-x64, linux-arm32, linux-powerpc64-be,
+          windows-x64, windows-2022, macos-arm64, macos-x64, linux-arm32, linux-powerpc64-be, linux-powerpc64-be-system,
           freebsd, solaris, netbsd, dragonflybsd
         default: ""
         type: string
@@ -447,6 +447,54 @@ jobs:
           MAKE_LAZBUILD_GUI: ${{ env.MAKE_LAZBUILD_GUI }}
           QUICLIB_QEMU_USER: true
         run: bash .github/workflows/ci/ppc64-be-build.sh
+
+  linux-powerpc64-be-system:
+    name: "QEMU system: Linux PowerPC64 BE"
+    runs-on: ${{ fromJSON(needs.setup.outputs.target_map)['linux-powerpc64-be-system'].runner }}
+    timeout-minutes: 120
+    needs: [setup, lint]
+    if: contains(format(',{0},', needs.setup.outputs.enabled_targets), ',linux-powerpc64-be-system,')
+    # Boots a real big-endian Linux kernel under qemu-system-ppc64, so the socket tests that the
+    # user-mode leg above cannot run (ECN marking, UDP_SEGMENT, IPV6_DONTFRAG) run for real here.
+    # The runner is cross-compiled on the x86_64 host and run only inside the guest; the build
+    # does not go through make.pas.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Work folder
+        run: echo "PPC64_SYS_WORK=$RUNNER_TEMP/ppc64-sys" >> "$GITHUB_ENV"
+
+      - name: Install the native FPC (bootstrap for the cross compiler)
+        env:
+          FPC_TARGET: x86_64-linux
+          MAKE_BUILD_BACKEND: fpc
+          CI_DEBUG: ${{ env.CI_DEBUG }}
+        run: |
+          bash .github/workflows/install-fpc-lazarus.sh
+
+      - name: Set up QEMU system emulator, kernel and root filesystem
+        run: bash .github/workflows/ci/ppc64-sys-setup.sh
+
+      - name: Build the big-endian cross FPC
+        run: bash .github/workflows/ci/ppc64-sys-fpc.sh
+
+      - name: Cross-compile the test runner
+        run: bash .github/workflows/ci/ppc64-sys-build.sh
+
+      - name: Run the suite in the guest
+        run: bash .github/workflows/ci/ppc64-sys-run.sh
+
+      - name: Upload the guest console log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ppc64-system-console-log
+          path: ${{ env.PPC64_SYS_WORK }}/console.log
+          if-no-files-found: ignore
 
   freebsd:
     name: "VM: FreeBSD x86_64"
