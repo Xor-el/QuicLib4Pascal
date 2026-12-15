@@ -96,9 +96,10 @@ type
 
 constructor TConnectionThread.Create(const AConnection: IQuicNetConnection);
 begin
-  inherited Create(False);
+  inherited Create(True);
   FreeOnTerminate := True;
   FConnection := AConnection;
+  Start;
 end;
 
 procedure TConnectionThread.Execute;
