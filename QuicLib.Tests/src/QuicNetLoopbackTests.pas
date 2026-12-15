@@ -633,7 +633,8 @@ begin
   LNone := Default(TQuicAddress);
   TSupportQuicNetConfigs.ServerWithPreferred(TSupportQuicLoopback.Address(
     TQuicAddressFamily.IPv4, APreferred), LNone, LEndpoint, LConfig);
-  FServer := TQuicServer.Open(TQuicServerSetup.Create(LEndpoint, LConfig), AListen);
+  FServer := TQuicServer.Open(TQuicServerSetup.Create(LEndpoint, LConfig), AListen,
+    TSupportQuicLoopback.Options);
 end;
 
 procedure TTestQuicNetLoopbackMigration.MoveToPreferred(const AListen: TQuicAddress);
@@ -647,7 +648,7 @@ begin
   OpenPreferringServer(AListen, LPreferred);
   TSupportQuicNetConfigs.Client(False, nil, LClientEndpoint, LClientConfig);
   FClient := TQuicClient.Open(TQuicClientSetup.Create(LClientEndpoint, LClientConfig),
-    AnyIpv4);
+    AnyIpv4, TSupportQuicLoopback.Options);
   LServer := TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, FServer.LocalAddress.Port);
   FConnection := FClient.Connect([LServer], TSupportQuicNetConfigs.ServerName,
     TSupportQuicNetPair.TimeoutMs);
@@ -735,7 +736,8 @@ begin
   FServer := TQuicServer.Open(TQuicServerSetup.Create(LServerEndpoint, LServerConfig),
     AServerSocket);
   // a client that opens its socket itself, so that it can open others
-  FClient := TQuicClient.Open(TQuicClientSetup.Create(LClientEndpoint, LClientConfig), ALocal);
+  FClient := TQuicClient.Open(TQuicClientSetup.Create(LClientEndpoint, LClientConfig), ALocal,
+    TSupportQuicLoopback.Options);
   LServer := TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, FServer.LocalAddress.Port);
   FConnection := FClient.Connect([LServer], TSupportQuicNetConfigs.ServerName,
     TSupportQuicNetPair.TimeoutMs);

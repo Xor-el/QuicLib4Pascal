@@ -390,6 +390,16 @@ type
     procedure AdvanceTo(AInstant: TQuicInstant);
   end;
 
+  /// <summary>The ticks of TlsLib read from a manual clock.</summary>
+  TSupportQuicManualTicks = class sealed(TInterfacedObject, ITlsMonotonicClock)
+  strict private
+  var
+    FClock: ISupportQuicManualClock;
+  public
+    constructor Create(const AClock: ISupportQuicManualClock);
+    function NowMonotonicMillis: Int64;
+  end;
+
   /// <summary>A manual clock that any thread may read and a test advance.</summary>
   TSupportQuicManualClock = class sealed(TInterfacedObject, ISupportQuicManualClock)
   public
@@ -619,6 +629,9 @@ type
     /// <summary>The destructor counts one on ADestroyed.</summary>
     constructor Create(const AFetcher: IHttpFetcher; AHard: Boolean;
       const ADestroyed: ISupportQuicCounter); overload;
+    /// <summary>The check measures the budget it has left on ATicks.</summary>
+    constructor Create(const AFetcher: IHttpFetcher; AHard: Boolean;
+      const ADestroyed: ISupportQuicCounter; const ATicks: ITlsMonotonicClock); overload;
     destructor Destroy; override;
     /// <summary>The check as a resolver through the facade; when AOwning, it frees this object
     /// with its last reference.</summary>
@@ -854,6 +867,10 @@ type
     /// <summary>Why this host has no IPv6 loopback address; empty when it has one, and for
     /// every other failure, which is the test's to report.</summary>
     class function WhyNoIPv6: string; static;
+    /// <summary>The socket options of the sockets a test lets the client or server open: the
+    /// defaults, where the emulated system can pass the control data of segmentation and
+    /// coalescing (NoSegmentReason), else without either.</summary>
+    class function Options: TQuicUdpSocketOptions; static;
     /// <summary>A UDP socket bound to ALocal, to hand to a client or server in place of an address.
     /// Where the emulated system cannot pass the segment size (NoSegmentReason) it does not
     /// segment.</summary>
@@ -1807,6 +1824,19 @@ begin
   Result := FInstant;
 end;
 
+{ TSupportQuicManualTicks }
+
+constructor TSupportQuicManualTicks.Create(const AClock: ISupportQuicManualClock);
+begin
+  inherited Create;
+  FClock := AClock;
+end;
+
+function TSupportQuicManualTicks.NowMonotonicMillis: Int64;
+begin
+  Result := Int64(FClock.Now div MicrosPerMilli);
+end;
+
 { TSupportQuicManualClock }
 
 constructor TSupportQuicManualClock.Create;
@@ -2520,6 +2550,12 @@ end;
 
 constructor TSupportQuicRevocationCheck.Create(const AFetcher: IHttpFetcher; AHard: Boolean;
   const ADestroyed: ISupportQuicCounter);
+begin
+  Create(AFetcher, AHard, ADestroyed, TSystemMonotonicClock.Create as ITlsMonotonicClock);
+end;
+
+constructor TSupportQuicRevocationCheck.Create(const AFetcher: IHttpFetcher; AHard: Boolean;
+  const ADestroyed: ISupportQuicCounter; const ATicks: ITlsMonotonicClock);
 var
   LPosture: TRevocationPosture;
 begin
@@ -2530,8 +2566,7 @@ begin
   else
     LPosture := TRevocationPosture.Soft;
   FChecker := TLiveRevocationChecker.Create(TDefaultPkixProvider.Shared,
-    TSystemClock.Create as ITlsClock, TSystemMonotonicClock.Create as ITlsMonotonicClock,
-    AFetcher, LPosture, TLiveRevocationMethod.Ocsp, 0);
+    TSystemClock.Create as ITlsClock, ATicks, AFetcher, LPosture, TLiveRevocationMethod.Ocsp, 0);
 end;
 
 function TSupportQuicRevocationCheck.Resolver(AOwning: Boolean): IQuicPeerVerdictResolver;
@@ -3265,14 +3300,19 @@ class function TSupportQuicLoopback.OpenSocket(const ALocal: TQuicAddress;
 var
   LOptions: TQuicUdpSocketOptions;
 begin
-  LOptions := TQuicUdpSocketOptions.Default;
+  LOptions := Options;
   LOptions.DualStack := ADualStack;
+  Result := TQuicUdpSocket.Open(ALocal, LOptions) as IQuicSegmentedDatagramSocket;
+end;
+
+class function TSupportQuicLoopback.Options: TQuicUdpSocketOptions;
+begin
+  Result := TQuicUdpSocketOptions.Default;
   if TSupportQuicQemuUser.IsActiveBigEndian then
   begin
-    LOptions.Segmentation := False;
-    LOptions.ReceiveCoalescing := False;
+    Result.Segmentation := False;
+    Result.ReceiveCoalescing := False;
   end;
-  Result := TQuicUdpSocket.Open(ALocal, LOptions) as IQuicSegmentedDatagramSocket;
 end;
 
 class function TSupportQuicLoopback.OpenSocket(AFamily: TQuicAddressFamily;
