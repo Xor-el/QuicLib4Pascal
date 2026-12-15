@@ -1,0 +1,12 @@
+# Sequences of calls, frames and their fate over the stream managers of a client and a server.
+# A byte is the operation, its top bit the server, then its parameters.
+# A request and its answer on a bidirectional stream.
+streams=00000200320300000907ff0a00010a0001810086007f8200208300008907ff8a00018a000106007f0c8c
+# Unidirectional streams of both sides, frames lost and delivered again.
+streams=000100010200800201800907200b00000907200a00000a000181018600ff8c80018200408907ff8a00018a00010c8c
+# A reset by the writer and a stop by the reader.
+streams=00010200400400050907100a00010a000181018c00010201400907400a000181018501078907108a00010907100a00010c8c
+# Writes against the limits, then reads that grant credit.
+streams=000000000000000000000200ff0201ff0202ff0907ff0a00010a00010a00010a00010a0001810081008600ff8601ff8907ff8a00018a00018a00010c0907ff0a0001
+# Frames no manager sent: data, a final size, resets, stops, credit and edge values.
+streams=8d0000000040008d0000004010018d0002010008008d0106000000058d0200000000038d0400001000008d8000001004008dc001000000008c0c

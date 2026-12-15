@@ -1,0 +1,48 @@
+# Canonical encodings of every frame of RFC 9000 19 and RFC 9221 4.
+# Columns: name | permitted packet types, as the Pkts column of RFC 9000 12.4 table 3 prints them
+# (I Initial, H Handshake, 0 0-RTT, 1 1-RTT; RFC 9221 4 for DATAGRAM) | hex | expected fields.
+# Fields are name:value pairs separated by ";". Numbers are decimal; data, cid and token are hex;
+# ranges are smallest-largest pairs, highest first. Fields not listed must be zero or absent.
+padding            | IH01 | 00                       | kind:Padding;datalength:1
+padding_run        | IH01 | 000000                   | kind:Padding;datalength:3
+ping               | IH01 | 01                       | kind:Ping
+ack_one_range      | IH_1 | 020a050003               | kind:Ack;largest:10;delay:5;ranges:7-10
+ack_three_ranges   | IH_1 | 02406443e8020200010300   | kind:Ack;largest:100;delay:1000;ranges:98-100,95-96,90-90
+ack_to_zero        | IH_1 | 02050001000300           | kind:Ack;largest:5;ranges:5-5,0-0
+ack_ecn            | IH_1 | 030a000000010203         | kind:Ack;largest:10;ranges:10-10;ecn:1;ect0:1;ect1:2;ce:3
+reset_stream       | __01 | 0404410080010000         | kind:ResetStream;sid:4;code:256;final:65536
+stop_sending       | __01 | 050407                   | kind:StopSending;sid:4;code:7
+crypto             | IH_1 | 06440003010203           | kind:Crypto;offset:1024;data:010203
+crypto_at_zero     | IH_1 | 060003010203             | kind:Crypto;data:010203
+crypto_empty_last  | IH_1 | 06ffffffffffffffff00     | kind:Crypto;offset:4611686018427387903
+new_token          | ___1 | 0704746f6b6e             | kind:NewToken;data:746f6b6e
+stream             | __01 | 0804aabb                 | kind:Stream;sid:4;data:aabb
+stream_fin         | __01 | 0904aabb                 | kind:Stream;sid:4;data:aabb;fin:1
+stream_len         | __01 | 0a0402aabb               | kind:Stream;sid:4;data:aabb;len:1
+stream_len_fin     | __01 | 0b0402aabb               | kind:Stream;sid:4;data:aabb;len:1;fin:1
+stream_off         | __01 | 0c044400aabb             | kind:Stream;sid:4;offset:1024;data:aabb
+stream_off_fin     | __01 | 0d044400aabb             | kind:Stream;sid:4;offset:1024;data:aabb;fin:1
+stream_off_len     | __01 | 0e04440002aabb           | kind:Stream;sid:4;offset:1024;data:aabb;len:1
+stream_off_len_fin | __01 | 0f04440002aabb           | kind:Stream;sid:4;offset:1024;data:aabb;len:1;fin:1
+stream_empty_fin   | __01 | 0b0400                   | kind:Stream;sid:4;len:1;fin:1
+stream_empty_last  | __01 | 0e04ffffffffffffffff00   | kind:Stream;sid:4;offset:4611686018427387903;len:1
+max_data           | __01 | 1080100000               | kind:MaxData;limit:1048576
+max_data_largest   | __01 | 10ffffffffffffffff       | kind:MaxData;limit:4611686018427387903
+max_stream_data    | __01 | 11044400                 | kind:MaxStreamData;sid:4;limit:1024
+max_streams_bidi   | __01 | 1240c8                   | kind:MaxStreams;limit:200;bidi:1
+max_streams_uni    | __01 | 1303                     | kind:MaxStreams;limit:3
+max_streams_most   | __01 | 12d000000000000000       | kind:MaxStreams;limit:1152921504606846976;bidi:1
+data_blocked       | __01 | 144400                   | kind:DataBlocked;limit:1024
+stream_blocked     | __01 | 15044400                 | kind:StreamDataBlocked;sid:4;limit:1024
+streams_blocked_bi | __01 | 160a                     | kind:StreamsBlocked;limit:10;bidi:1
+streams_blocked_un | __01 | 170a                     | kind:StreamsBlocked;limit:10
+new_connection_id  | __01 | 180201080102030405060708000102030405060708090a0b0c0d0e0f | kind:NewConnectionId;seq:2;rpt:1;cid:0102030405060708;token:000102030405060708090a0b0c0d0e0f
+retire_cid         | __01 | 1903                     | kind:RetireConnectionId;seq:3
+path_challenge     | __01 | 1a0102030405060708       | kind:PathChallenge;data:0102030405060708
+path_response      | ___1 | 1b0102030405060708       | kind:PathResponse;data:0102030405060708
+close_transport    | IH01 | 1c0a0803626164           | kind:ConnectionClose;code:10;cause:8;data:626164
+close_application  | __01 | 1d410003626164           | kind:ConnectionClose;code:256;app:1;data:626164
+handshake_done     | ___1 | 1e                       | kind:HandshakeDone
+datagram           | __01 | 30aabbcc                 | kind:Datagram;data:aabbcc
+datagram_len       | __01 | 3103aabbcc               | kind:Datagram;data:aabbcc;len:1
+datagram_empty     | __01 | 3100                     | kind:Datagram;len:1

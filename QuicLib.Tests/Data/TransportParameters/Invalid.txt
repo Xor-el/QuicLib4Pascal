@@ -1,0 +1,46 @@
+# Transport parameter bodies that close the connection with TRANSPORT_PARAMETER_ERROR (RFC 9000
+# 7.4 and 18.2, RFC 9221 3, RFC 9287 3, RFC 9368 4). "both" runs for either sender.
+# Columns: name | sender | hex
+truncated_id               | both   | 40
+missing_length             | both   | 01
+truncated_value            | both   | 010205
+integer_with_extra_bytes   | both   | 01020500
+integer_empty              | both   | 0100
+integer_truncated          | both   | 010140
+duplicate                  | both   | 010105 010105
+duplicate_apart            | both   | 040105 0f00 040105
+duplicate_flag             | both   | 0c00 0c00
+duplicate_grease           | both   | 6ab200 6ab200
+duplicate_datagram         | both   | 200100 200100
+duplicate_cid              | both   | 0f00 0f00
+duplicate_version_info     | both   | 110400000001 110400000001
+udp_below_1200             | both   | 030244af
+udp_zero                   | both   | 030100
+ack_exponent_above_20      | both   | 0a0115
+ack_delay_2_to_14          | both   | 0b0480004000
+cid_limit_below_2          | both   | 0e0101
+streams_bidi_above_2_to_60 | both   | 0808d000000000000001
+streams_uni_above_2_to_60  | both   | 0908d000000000000001
+reset_token_short          | server | 020f000102030405060708090a0b0c0d0e
+reset_token_long           | server | 0211000102030405060708090a0b0c0d0e0f10
+migration_with_value       | both   | 0c0100
+preferred_too_short        | server | 0d28c000020101bb20010db800000000000000000000000101bb000f0e0d0c0b0a090807060504030201
+preferred_trailing_byte    | server | 0d32c000020101bb20010db800000000000000000000000101bb0811223344556677880f0e0d0c0b0a0908070605040302010000
+preferred_empty_cid        | server | 0d29c000020101bb20010db800000000000000000000000101bb000f0e0d0c0b0a09080706050403020100
+preferred_long_cid         | server | 0d3ec000020101bb20010db800000000000000000000000101bb150102030405060708090a0b0c0d0e0f101112131415 0f0e0d0c0b0a09080706050403020100
+initial_scid_long          | both   | 0f15000102030405060708090a0b0c0d0e0f1011121314
+original_dcid_long         | server | 0015000102030405060708090a0b0c0d0e0f1011121314
+retry_scid_long            | server | 1015000102030405060708090a0b0c0d0e0f1011121314
+grease_with_value          | both   | 6ab20100
+datagram_truncated         | both   | 200140
+datagram_empty             | both   | 2000
+version_info_empty         | both   | 1100
+version_info_three_bytes   | both   | 1103000000
+version_info_six_bytes     | both   | 1106000000010000
+version_info_zero_chosen   | both   | 110400000000
+version_info_zero_offered  | both   | 11080000000100000000
+client_chosen_not_offered  | client | 1108000000016b3343cf
+client_original_dcid       | client | 000401020304
+client_reset_token         | client | 0210000102030405060708090a0b0c0d0e0f
+client_preferred_address   | client | 0d31c000020101bb20010db800000000000000000000000101bb0811223344556677880f0e0d0c0b0a09080706050403020100
+client_retry_scid          | client | 100401020304

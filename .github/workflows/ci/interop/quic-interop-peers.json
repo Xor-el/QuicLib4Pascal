@@ -1,0 +1,33 @@
+{
+  "sources": {
+    "aws-lc": {
+      "repository": "https://github.com/aws/aws-lc.git",
+      "tag": "v5.15.0"
+    },
+    "nghttp3": {
+      "repository": "https://github.com/ngtcp2/nghttp3.git",
+      "tag": "v1.19.0"
+    },
+    "ngtcp2": {
+      "repository": "https://github.com/ngtcp2/ngtcp2.git",
+      "tag": "v1.15.1"
+    },
+    "openssl": {
+      "repository": "https://github.com/openssl/openssl.git",
+      "tag": "openssl-3.5.9"
+    }
+  },
+  "runner": {
+    "repository": "https://github.com/quic-interop/quic-interop-runner.git",
+    "commit": "6eefc1cd8ee7bf00a31ea902ffbfd420a6b83c2a",
+    "images": {
+      "simulator": "martenseemann/quic-network-simulator@sha256:9ad1d3a2eb9e02957c6750fd92dc27378622f8a04c2c982d876d169ebbdfa2e1",
+      "endpoint-base": "martenseemann/quic-network-simulator-endpoint@sha256:78d81987a522d543e0781f89c46954a6427588f891b52456f744391ac2b9909b",
+      "ngtcp2": "ghcr.io/ngtcp2/ngtcp2-interop@sha256:ec213f30dd6cfa3c13584647376d9b1a5044ad31a7e1fb436f4759b802882da0",
+      "picoquic": "privateoctopus/picoquic@sha256:4d1da8e8557cbe526fda8ea7741ff9278aafb7f7c37d3f96a3e38441cfd9ccce",
+      "neqo": "ghcr.io/mozilla/neqo-qns@sha256:378463853a5e203fd845fada14c310744cce667bbba3a3875e7708dc75f182e2",
+      "quinn": "stammw/quinn-interop@sha256:5205c84e200ef1a999be602ed6eeec9a216f25ce27d5eac690fa1540ec73f355",
+      "quiche": "cloudflare/quiche-qns@sha256:9f3b374c6555f6f39bec19c8844f0bab14dcb8b55c6ddd24a402238c51b60178"
+    }
+  }
+}

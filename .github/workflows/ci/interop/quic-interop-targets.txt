@@ -1,0 +1,211 @@
+# The cells of the QUIC interop runner the endpoint is to pass: peer, the role the QuicLib
+# endpoint plays, and the cell. run-quic-interop.sh runs these only with UNLISTED=true, and a
+# line is copied into quic-interop-allowlist.txt once its cell passes in the runner on its own.
+#
+# Never a target: versionnegotiation (disabled in the runner), the rebinding cells and http3.
+# connectionmigration is not listed yet: it has not run in the runner, and of the peers only
+# the ngtcp2, picoquic and neqo clients move to a preferred address. amplificationlimit is a
+# target with QuicLib as the server only: it measures the server, and its chain of nine
+# certificates is longer than the client accepts.
+#
+# OpenSSL: it has no 0-RTT and no version 2, and at the pinned release neither of its programs
+# runs keyupdate or multiconnect (so no handshakeloss). Its client can stall for good when its
+# MAX_STREAM_DATA is lost (openssl/openssl#33373), so transferloss and transfercorruption are
+# targets only with QuicLib as the client.
+#
+# quinn: it has no version 2 and sends no version_information. With QuicLib as the server the
+# pinned image runs the v2 cell all the same and stays on version 1; with QuicLib as the client
+# the cell is unsupported.
+# quiche: the pinned image reports v2 and ecn as unsupported in both roles, and chacha20 and
+# keyupdate as unsupported with QuicLib as the server.
+
+# peer    role    cell
+ngtcp2    server  handshake
+ngtcp2    server  transfer
+ngtcp2    server  longrtt
+ngtcp2    server  chacha20
+ngtcp2    server  multiplexing
+ngtcp2    server  retry
+ngtcp2    server  resumption
+ngtcp2    server  zerortt
+ngtcp2    server  keyupdate
+ngtcp2    server  blackhole
+ngtcp2    server  amplificationlimit
+ngtcp2    server  handshakeloss
+ngtcp2    server  transferloss
+ngtcp2    server  handshakecorruption
+ngtcp2    server  transfercorruption
+ngtcp2    server  ipv6
+ngtcp2    server  v2
+ngtcp2    server  ecn
+ngtcp2    client  handshake
+ngtcp2    client  transfer
+ngtcp2    client  longrtt
+ngtcp2    client  chacha20
+ngtcp2    client  multiplexing
+ngtcp2    client  retry
+ngtcp2    client  resumption
+ngtcp2    client  zerortt
+ngtcp2    client  keyupdate
+ngtcp2    client  blackhole
+ngtcp2    client  handshakeloss
+ngtcp2    client  transferloss
+ngtcp2    client  handshakecorruption
+ngtcp2    client  transfercorruption
+ngtcp2    client  ipv6
+ngtcp2    client  v2
+ngtcp2    client  ecn
+
+openssl   server  handshake
+openssl   server  transfer
+openssl   server  multiplexing
+openssl   server  retry
+openssl   server  resumption
+openssl   server  chacha20
+openssl   server  ipv6
+openssl   server  amplificationlimit
+openssl   client  handshake
+openssl   client  transfer
+openssl   client  multiplexing
+openssl   client  retry
+openssl   client  resumption
+openssl   client  chacha20
+openssl   client  ipv6
+openssl   client  transferloss
+openssl   client  transfercorruption
+
+picoquic  server  handshake
+picoquic  server  transfer
+picoquic  server  longrtt
+picoquic  server  chacha20
+picoquic  server  multiplexing
+picoquic  server  retry
+picoquic  server  resumption
+picoquic  server  zerortt
+picoquic  server  keyupdate
+picoquic  server  blackhole
+picoquic  server  amplificationlimit
+picoquic  server  handshakeloss
+picoquic  server  transferloss
+picoquic  server  handshakecorruption
+picoquic  server  transfercorruption
+picoquic  server  ipv6
+picoquic  server  v2
+picoquic  server  ecn
+picoquic  client  handshake
+picoquic  client  transfer
+picoquic  client  longrtt
+picoquic  client  chacha20
+picoquic  client  multiplexing
+picoquic  client  retry
+picoquic  client  resumption
+picoquic  client  zerortt
+picoquic  client  keyupdate
+picoquic  client  blackhole
+picoquic  client  handshakeloss
+picoquic  client  transferloss
+picoquic  client  handshakecorruption
+picoquic  client  transfercorruption
+picoquic  client  ipv6
+picoquic  client  v2
+picoquic  client  ecn
+
+neqo      server  handshake
+neqo      server  transfer
+neqo      server  longrtt
+neqo      server  chacha20
+neqo      server  multiplexing
+neqo      server  retry
+neqo      server  resumption
+neqo      server  zerortt
+neqo      server  keyupdate
+neqo      server  blackhole
+neqo      server  amplificationlimit
+neqo      server  handshakeloss
+neqo      server  transferloss
+neqo      server  handshakecorruption
+neqo      server  transfercorruption
+neqo      server  ipv6
+neqo      server  v2
+neqo      server  ecn
+neqo      client  handshake
+neqo      client  transfer
+neqo      client  longrtt
+neqo      client  chacha20
+neqo      client  multiplexing
+neqo      client  retry
+neqo      client  resumption
+neqo      client  zerortt
+neqo      client  keyupdate
+neqo      client  blackhole
+neqo      client  handshakeloss
+neqo      client  transferloss
+neqo      client  handshakecorruption
+neqo      client  transfercorruption
+neqo      client  ipv6
+neqo      client  v2
+neqo      client  ecn
+
+quinn     server  handshake
+quinn     server  transfer
+quinn     server  longrtt
+quinn     server  chacha20
+quinn     server  multiplexing
+quinn     server  retry
+quinn     server  resumption
+quinn     server  zerortt
+quinn     server  keyupdate
+quinn     server  blackhole
+quinn     server  amplificationlimit
+quinn     server  handshakeloss
+quinn     server  transferloss
+quinn     server  handshakecorruption
+quinn     server  transfercorruption
+quinn     server  ipv6
+quinn     server  ecn
+quinn     client  handshake
+quinn     client  transfer
+quinn     client  longrtt
+quinn     client  chacha20
+quinn     client  multiplexing
+quinn     client  retry
+quinn     client  resumption
+quinn     client  zerortt
+quinn     client  keyupdate
+quinn     client  blackhole
+quinn     client  handshakeloss
+quinn     client  transferloss
+quinn     client  handshakecorruption
+quinn     client  transfercorruption
+quinn     client  ipv6
+quinn     client  ecn
+
+quiche    server  handshake
+quiche    server  transfer
+quiche    server  longrtt
+quiche    server  multiplexing
+quiche    server  retry
+quiche    server  resumption
+quiche    server  zerortt
+quiche    server  blackhole
+quiche    server  amplificationlimit
+quiche    server  handshakeloss
+quiche    server  transferloss
+quiche    server  handshakecorruption
+quiche    server  transfercorruption
+quiche    server  ipv6
+quiche    client  handshake
+quiche    client  transfer
+quiche    client  longrtt
+quiche    client  chacha20
+quiche    client  multiplexing
+quiche    client  retry
+quiche    client  resumption
+quiche    client  zerortt
+quiche    client  keyupdate
+quiche    client  blackhole
+quiche    client  handshakeloss
+quiche    client  transferloss
+quiche    client  handshakecorruption
+quiche    client  transfercorruption
+quiche    client  ipv6

@@ -1,0 +1,542 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <PathDelim Value="\"/>
+    <Name Value="QuicLib4PascalPackage"/>
+    <Type Value="RunTimeOnly"/>
+    <Author Value="Xor-el (Ugochukwu Mmaduekwe)"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <PathDelim Value="\"/>
+      <SearchPaths>
+        <IncludeFiles Value="..\..\Include"/>
+        <OtherUnitFiles Value="..\..\Common;..\..\Security;..\..\Interfaces\Security;..\..\Crypto;..\..\Crypto\Backends;..\..\Interfaces\Crypto;..\..\Protection;..\..\Packet;..\..\Frame;..\..\TransportParameters;..\..\Tls;..\..\Interfaces\Tls;..\..\CryptoStream;..\..\Tls\Backends;..\..\Interfaces\Config;..\..\Config;..\..\Facade;..\..\Recovery;..\..\Interfaces\Congestion;..\..\Congestion;..\..\Connection;..\..\Interfaces\Connection;..\..\Endpoint;..\..\Telemetry;..\..\Interfaces\Telemetry;..\..\Interfaces\Datagram;..\..\Datagram;..\..\Path;..\..\Interfaces\Driver;..\..\Stream;..\..\Interfaces\Stream;..\..\Interfaces\Common;..\..\Interfaces\Endpoint;..\..\Driver"/>
+        <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
+      </SearchPaths>
+      <CodeGeneration>
+        <Optimizations>
+          <OptimizationLevel Value="4"/>
+        </Optimizations>
+      </CodeGeneration>
+      <Other>
+        <ConfigFile>
+          <CustomConfigFile Value="True"/>
+          <ConfigFilePath Value="..\..\..\..\BuildConfig\FPC\QuicLibFPCMessages.cfg"/>
+        </ConfigFile>
+      </Other>
+    </CompilerOptions>
+    <Description Value="Sans-IO QUIC for Modern Object Pascal"/>
+    <License Value="MIT License"/>
+    <Version Major="1"/>
+    <Files Count="123">
+      <Item1>
+        <Filename Value="..\..\Common\QlpQuicExceptions.pas"/>
+        <UnitName Value="QlpQuicExceptions"/>
+      </Item1>
+      <Item2>
+        <Filename Value="..\..\Common\QlpQuicCommonTypes.pas"/>
+        <UnitName Value="QlpQuicCommonTypes"/>
+      </Item2>
+      <Item3>
+        <Filename Value="..\..\Congestion\QlpQuicCongestionTypes.pas"/>
+        <UnitName Value="QlpQuicCongestionTypes"/>
+      </Item3>
+      <Item4>
+        <Filename Value="..\..\Common\QlpQuicVersions.pas"/>
+        <UnitName Value="QlpQuicVersions"/>
+      </Item4>
+      <Item5>
+        <Filename Value="..\..\Common\QlpQuicTransportErrorCodes.pas"/>
+        <UnitName Value="QlpQuicTransportErrorCodes"/>
+      </Item5>
+      <Item6>
+        <Filename Value="..\..\Common\QlpQuicVarInt.pas"/>
+        <UnitName Value="QlpQuicVarInt"/>
+      </Item6>
+      <Item7>
+        <Filename Value="..\..\Common\QlpQuicReader.pas"/>
+        <UnitName Value="QlpQuicReader"/>
+      </Item7>
+      <Item8>
+        <Filename Value="..\..\Common\QlpQuicWriter.pas"/>
+        <UnitName Value="QlpQuicWriter"/>
+      </Item8>
+      <Item9>
+        <Filename Value="..\..\Interfaces\Security\QlpIQuicSecretBuffer.pas"/>
+        <UnitName Value="QlpIQuicSecretBuffer"/>
+      </Item9>
+      <Item10>
+        <Filename Value="..\..\Security\QlpQuicSecureMemory.pas"/>
+        <UnitName Value="QlpQuicSecureMemory"/>
+      </Item10>
+      <Item11>
+        <Filename Value="..\..\Security\QlpQuicSecretBuffer.pas"/>
+        <UnitName Value="QlpQuicSecretBuffer"/>
+      </Item11>
+      <Item12>
+        <Filename Value="..\..\Crypto\QlpQuicCryptoTypes.pas"/>
+        <UnitName Value="QlpQuicCryptoTypes"/>
+      </Item12>
+      <Item13>
+        <Filename Value="..\..\Interfaces\Crypto\QlpIQuicCryptoProvider.pas"/>
+        <UnitName Value="QlpIQuicCryptoProvider"/>
+      </Item13>
+      <Item14>
+        <Filename Value="..\..\Crypto\Backends\QlpDefaultQuicCryptoProvider.pas"/>
+        <UnitName Value="QlpDefaultQuicCryptoProvider"/>
+      </Item14>
+      <Item15>
+        <Filename Value="..\..\Protection\QlpCipherSuiteFacts.pas"/>
+        <UnitName Value="QlpCipherSuiteFacts"/>
+      </Item15>
+      <Item16>
+        <Filename Value="..\..\Protection\QlpQuicHkdfLabel.pas"/>
+        <UnitName Value="QlpQuicHkdfLabel"/>
+      </Item16>
+      <Item17>
+        <Filename Value="..\..\Protection\QlpVersionCrypto.pas"/>
+        <UnitName Value="QlpVersionCrypto"/>
+      </Item17>
+      <Item18>
+        <Filename Value="..\..\Protection\QlpPacketKeyDerivation.pas"/>
+        <UnitName Value="QlpPacketKeyDerivation"/>
+      </Item18>
+      <Item19>
+        <Filename Value="..\..\Protection\QlpHeaderProtection.pas"/>
+        <UnitName Value="QlpHeaderProtection"/>
+      </Item19>
+      <Item20>
+        <Filename Value="..\..\Protection\QlpRetryIntegrity.pas"/>
+        <UnitName Value="QlpRetryIntegrity"/>
+      </Item20>
+      <Item21>
+        <Filename Value="..\..\Common\QlpBitOperations.pas"/>
+        <UnitName Value="QlpBitOperations"/>
+      </Item21>
+      <Item22>
+        <Filename Value="..\..\Common\QlpBinaryPrimitives.pas"/>
+        <UnitName Value="QlpBinaryPrimitives"/>
+      </Item22>
+      <Item23>
+        <Filename Value="..\..\Packet\QlpPacketNumber.pas"/>
+        <UnitName Value="QlpPacketNumber"/>
+      </Item23>
+      <Item24>
+        <Filename Value="..\..\Packet\QlpQuicPacketHeader.pas"/>
+        <UnitName Value="QlpQuicPacketHeader"/>
+      </Item24>
+      <Item25>
+        <Filename Value="..\..\Packet\QlpCoalescedDatagram.pas"/>
+        <UnitName Value="QlpCoalescedDatagram"/>
+      </Item25>
+      <Item26>
+        <Filename Value="..\..\Packet\QlpQuicVersionNegotiationPacket.pas"/>
+        <UnitName Value="QlpQuicVersionNegotiationPacket"/>
+      </Item26>
+      <Item27>
+        <Filename Value="..\..\Packet\QlpQuicRetryPacket.pas"/>
+        <UnitName Value="QlpQuicRetryPacket"/>
+      </Item27>
+      <Item28>
+        <Filename Value="..\..\Packet\QlpPacketBuilder.pas"/>
+        <UnitName Value="QlpPacketBuilder"/>
+      </Item28>
+      <Item29>
+        <Filename Value="..\..\Frame\QlpQuicFrameTypes.pas"/>
+        <UnitName Value="QlpQuicFrameTypes"/>
+      </Item29>
+      <Item30>
+        <Filename Value="..\..\Frame\QlpAckRanges.pas"/>
+        <UnitName Value="QlpAckRanges"/>
+      </Item30>
+      <Item31>
+        <Filename Value="..\..\Frame\QlpQuicFrame.pas"/>
+        <UnitName Value="QlpQuicFrame"/>
+      </Item31>
+      <Item32>
+        <Filename Value="..\..\Frame\QlpQuicFrameReader.pas"/>
+        <UnitName Value="QlpQuicFrameReader"/>
+      </Item32>
+      <Item33>
+        <Filename Value="..\..\Frame\QlpQuicFrameWriter.pas"/>
+        <UnitName Value="QlpQuicFrameWriter"/>
+      </Item33>
+      <Item34>
+        <Filename Value="..\..\TransportParameters\QlpQuicTransportParameterIds.pas"/>
+        <UnitName Value="QlpQuicTransportParameterIds"/>
+      </Item34>
+      <Item35>
+        <Filename Value="..\..\TransportParameters\QlpQuicVersionInformation.pas"/>
+        <UnitName Value="QlpQuicVersionInformation"/>
+      </Item35>
+      <Item36>
+        <Filename Value="..\..\TransportParameters\QlpQuicTransportParameters.pas"/>
+        <UnitName Value="QlpQuicTransportParameters"/>
+      </Item36>
+      <Item37>
+        <Filename Value="..\..\Tls\QlpQuicTlsTypes.pas"/>
+        <UnitName Value="QlpQuicTlsTypes"/>
+      </Item37>
+      <Item38>
+        <Filename Value="..\..\Interfaces\Tls\QlpIQuicTls.pas"/>
+        <UnitName Value="QlpIQuicTls"/>
+      </Item38>
+      <Item39>
+        <Filename Value="..\..\CryptoStream\QlpCryptoStreams.pas"/>
+        <UnitName Value="QlpCryptoStreams"/>
+      </Item39>
+      <Item40>
+        <Filename Value="..\..\Tls\Backends\QlpDefaultQuicTls.pas"/>
+        <UnitName Value="QlpDefaultQuicTls"/>
+      </Item40>
+      <Item41>
+        <Filename Value="..\..\Common\QlpQuicTimeMath.pas"/>
+        <UnitName Value="QlpQuicTimeMath"/>
+      </Item41>
+      <Item42>
+        <Filename Value="..\..\Recovery\QlpRecoveryTypes.pas"/>
+        <UnitName Value="QlpRecoveryTypes"/>
+      </Item42>
+      <Item43>
+        <Filename Value="..\..\Recovery\QlpRttEstimator.pas"/>
+        <UnitName Value="QlpRttEstimator"/>
+      </Item43>
+      <Item44>
+        <Filename Value="..\..\Recovery\QlpSentPackets.pas"/>
+        <UnitName Value="QlpSentPackets"/>
+      </Item44>
+      <Item45>
+        <Filename Value="..\..\Recovery\QlpLossDetector.pas"/>
+        <UnitName Value="QlpLossDetector"/>
+      </Item45>
+      <Item46>
+        <Filename Value="..\..\Recovery\QlpAckManager.pas"/>
+        <UnitName Value="QlpAckManager"/>
+      </Item46>
+      <Item47>
+        <Filename Value="..\..\Interfaces\Congestion\QlpICongestionController.pas"/>
+        <UnitName Value="QlpICongestionController"/>
+      </Item47>
+      <Item48>
+        <Filename Value="..\..\Congestion\QlpNewRenoController.pas"/>
+        <UnitName Value="QlpNewRenoController"/>
+      </Item48>
+      <Item49>
+        <Filename Value="..\..\Congestion\QlpPacer.pas"/>
+        <UnitName Value="QlpPacer"/>
+      </Item49>
+      <Item50>
+        <Filename Value="..\..\Interfaces\Config\QlpIQuicConfig.pas"/>
+        <UnitName Value="QlpIQuicConfig"/>
+      </Item50>
+      <Item51>
+        <Filename Value="..\..\Config\QlpQuicConfigBuilders.pas"/>
+        <UnitName Value="QlpQuicConfigBuilders"/>
+      </Item51>
+      <Item52>
+        <Filename Value="..\..\Facade\QlpQuicLib.pas"/>
+        <UnitName Value="QlpQuicLib"/>
+      </Item52>
+      <Item53>
+        <Filename Value="..\..\Common\QlpQuicConnectionHandle.pas"/>
+        <UnitName Value="QlpQuicConnectionHandle"/>
+      </Item53>
+      <Item54>
+        <Filename Value="..\..\Connection\QlpQuicConnectionTypes.pas"/>
+        <UnitName Value="QlpQuicConnectionTypes"/>
+      </Item54>
+      <Item55>
+        <Filename Value="..\..\Endpoint\QlpQuicEndpointTypes.pas"/>
+        <UnitName Value="QlpQuicEndpointTypes"/>
+      </Item55>
+      <Item56>
+        <Filename Value="..\..\Telemetry\QlpQuicTraceTypes.pas"/>
+        <UnitName Value="QlpQuicTraceTypes"/>
+      </Item56>
+      <Item57>
+        <Filename Value="..\..\Interfaces\Telemetry\QlpIQuicTraceSink.pas"/>
+        <UnitName Value="QlpIQuicTraceSink"/>
+      </Item57>
+      <Item58>
+        <Filename Value="..\..\Interfaces\Telemetry\QlpIQlogOutput.pas"/>
+        <UnitName Value="QlpIQlogOutput"/>
+      </Item58>
+      <Item59>
+        <Filename Value="..\..\Telemetry\QlpQlogWriter.pas"/>
+        <UnitName Value="QlpQlogWriter"/>
+      </Item59>
+      <Item60>
+        <Filename Value="..\..\Telemetry\QlpQlogFileOutput.pas"/>
+        <UnitName Value="QlpQlogFileOutput"/>
+      </Item60>
+      <Item61>
+        <Filename Value="..\..\Interfaces\Datagram\QlpIQuicDatagrams.pas"/>
+        <UnitName Value="QlpIQuicDatagrams"/>
+      </Item61>
+      <Item62>
+        <Filename Value="..\..\Interfaces\Connection\QlpIQuicPeerVerdict.pas"/>
+        <UnitName Value="QlpIQuicPeerVerdict"/>
+      </Item62>
+      <Item63>
+        <Filename Value="..\..\Interfaces\Connection\QlpIQuicConnection.pas"/>
+        <UnitName Value="QlpIQuicConnection"/>
+      </Item63>
+      <Item64>
+        <Filename Value="..\..\Interfaces\Driver\QlpIQuicDriverDirtyList.pas"/>
+        <UnitName Value="QlpIQuicDriverDirtyList"/>
+      </Item64>
+      <Item65>
+        <Filename Value="..\..\Connection\QlpQuicPeerVerdicts.pas"/>
+        <UnitName Value="QlpQuicPeerVerdicts"/>
+      </Item65>
+      <Item66>
+        <Filename Value="..\..\Connection\QlpPacketSpaceState.pas"/>
+        <UnitName Value="QlpPacketSpaceState"/>
+      </Item66>
+      <Item67>
+        <Filename Value="..\..\Connection\QlpConnectionTimers.pas"/>
+        <UnitName Value="QlpConnectionTimers"/>
+      </Item67>
+      <Item68>
+        <Filename Value="..\..\Connection\QlpCloseState.pas"/>
+        <UnitName Value="QlpCloseState"/>
+      </Item68>
+      <Item69>
+        <Filename Value="..\..\Connection\QlpPacketizer.pas"/>
+        <UnitName Value="QlpPacketizer"/>
+      </Item69>
+      <Item70>
+        <Filename Value="..\..\Connection\QlpQuicConnection.pas"/>
+        <UnitName Value="QlpQuicConnection"/>
+      </Item70>
+      <Item71>
+        <Filename Value="..\..\Common\QlpSpanSet.pas"/>
+        <UnitName Value="QlpSpanSet"/>
+      </Item71>
+      <Item72>
+        <Filename Value="..\..\Stream\QlpQuicStreamId.pas"/>
+        <UnitName Value="QlpQuicStreamId"/>
+      </Item72>
+      <Item73>
+        <Filename Value="..\..\Stream\QlpFlowControl.pas"/>
+        <UnitName Value="QlpFlowControl"/>
+      </Item73>
+      <Item74>
+        <Filename Value="..\..\Stream\QlpRecvStream.pas"/>
+        <UnitName Value="QlpRecvStream"/>
+      </Item74>
+      <Item75>
+        <Filename Value="..\..\Stream\QlpSendStream.pas"/>
+        <UnitName Value="QlpSendStream"/>
+      </Item75>
+      <Item76>
+        <Filename Value="..\..\Stream\QlpStreamTypes.pas"/>
+        <UnitName Value="QlpStreamTypes"/>
+      </Item76>
+      <Item77>
+        <Filename Value="..\..\Stream\QlpStreamCollections.pas"/>
+        <UnitName Value="QlpStreamCollections"/>
+      </Item77>
+      <Item78>
+        <Filename Value="..\..\Stream\QlpStreamManager.pas"/>
+        <UnitName Value="QlpStreamManager"/>
+      </Item78>
+      <Item79>
+        <Filename Value="..\..\Interfaces\Stream\QlpIQuicStreams.pas"/>
+        <UnitName Value="QlpIQuicStreams"/>
+      </Item79>
+      <Item80>
+        <Filename Value="..\..\Common\QlpUInt64Map.pas"/>
+        <UnitName Value="QlpUInt64Map"/>
+      </Item80>
+      <Item81>
+        <Filename Value="..\..\Interfaces\Common\QlpIQuicWallClock.pas"/>
+        <UnitName Value="QlpIQuicWallClock"/>
+      </Item81>
+      <Item82>
+        <Filename Value="..\..\Interfaces\Common\QlpIQuicMonotonicClock.pas"/>
+        <UnitName Value="QlpIQuicMonotonicClock"/>
+      </Item82>
+      <Item83>
+        <Filename Value="..\..\Common\QlpQuicWindowsSystemTime.pas"/>
+        <UnitName Value="QlpQuicWindowsSystemTime"/>
+      </Item83>
+      <Item84>
+        <Filename Value="..\..\Common\QlpQuicPosixSystemTime.pas"/>
+        <UnitName Value="QlpQuicPosixSystemTime"/>
+      </Item84>
+      <Item85>
+        <Filename Value="..\..\Common\QlpQuicSystemTime.pas"/>
+        <UnitName Value="QlpQuicSystemTime"/>
+      </Item85>
+      <Item86>
+        <Filename Value="..\..\Common\QlpQuicSystemWallClock.pas"/>
+        <UnitName Value="QlpQuicSystemWallClock"/>
+      </Item86>
+      <Item87>
+        <Filename Value="..\..\Common\QlpQuicSystemMonotonicClock.pas"/>
+        <UnitName Value="QlpQuicSystemMonotonicClock"/>
+      </Item87>
+      <Item88>
+        <Filename Value="..\..\Endpoint\QlpQuicTokenTypes.pas"/>
+        <UnitName Value="QlpQuicTokenTypes"/>
+      </Item88>
+      <Item89>
+        <Filename Value="..\..\Interfaces\Endpoint\QlpIConnectionIdGenerator.pas"/>
+        <UnitName Value="QlpIConnectionIdGenerator"/>
+      </Item89>
+      <Item90>
+        <Filename Value="..\..\Interfaces\Endpoint\QlpITokenCodec.pas"/>
+        <UnitName Value="QlpITokenCodec"/>
+      </Item90>
+      <Item91>
+        <Filename Value="..\..\Interfaces\Endpoint\QlpITokenLog.pas"/>
+        <UnitName Value="QlpITokenLog"/>
+      </Item91>
+      <Item92>
+        <Filename Value="..\..\Interfaces\Endpoint\QlpITokenStore.pas"/>
+        <UnitName Value="QlpITokenStore"/>
+      </Item92>
+      <Item93>
+        <Filename Value="..\..\Endpoint\QlpRandomConnectionIdGenerator.pas"/>
+        <UnitName Value="QlpRandomConnectionIdGenerator"/>
+      </Item93>
+      <Item94>
+        <Filename Value="..\..\Endpoint\QlpTokenCodec.pas"/>
+        <UnitName Value="QlpTokenCodec"/>
+      </Item94>
+      <Item95>
+        <Filename Value="..\..\Endpoint\QlpTokenLog.pas"/>
+        <UnitName Value="QlpTokenLog"/>
+      </Item95>
+      <Item96>
+        <Filename Value="..\..\Endpoint\QlpTokenStore.pas"/>
+        <UnitName Value="QlpTokenStore"/>
+      </Item96>
+      <Item97>
+        <Filename Value="..\..\Packet\QlpStatelessReset.pas"/>
+        <UnitName Value="QlpStatelessReset"/>
+      </Item97>
+      <Item98>
+        <Filename Value="..\..\Connection\QlpConnectionIds.pas"/>
+        <UnitName Value="QlpConnectionIds"/>
+      </Item98>
+      <Item99>
+        <Filename Value="..\..\Interfaces\Endpoint\QlpIQuicIncoming.pas"/>
+        <UnitName Value="QlpIQuicIncoming"/>
+      </Item99>
+      <Item100>
+        <Filename Value="..\..\Interfaces\Endpoint\QlpIQuicEndpoint.pas"/>
+        <UnitName Value="QlpIQuicEndpoint"/>
+      </Item100>
+      <Item101>
+        <Filename Value="..\..\Endpoint\QlpQuicRouteMap.pas"/>
+        <UnitName Value="QlpQuicRouteMap"/>
+      </Item101>
+      <Item102>
+        <Filename Value="..\..\Endpoint\QlpQuicEndpoint.pas"/>
+        <UnitName Value="QlpQuicEndpoint"/>
+      </Item102>
+      <Item103>
+        <Filename Value="..\..\Interfaces\Driver\QlpIQuicEndpointDriver.pas"/>
+        <UnitName Value="QlpIQuicEndpointDriver"/>
+      </Item103>
+      <Item104>
+        <Filename Value="..\..\Driver\QlpQuicEndpointDriver.pas"/>
+        <UnitName Value="QlpQuicEndpointDriver"/>
+      </Item104>
+      <Item105>
+        <Filename Value="..\..\Common\QlpWindowsDynamicLibrary.pas"/>
+        <UnitName Value="QlpWindowsDynamicLibrary"/>
+      </Item105>
+      <Item106>
+        <Filename Value="..\..\Common\QlpPosixDynamicLibrary.pas"/>
+        <UnitName Value="QlpPosixDynamicLibrary"/>
+      </Item106>
+      <Item107>
+        <Filename Value="..\..\Common\QlpDynamicLibrary.pas"/>
+        <UnitName Value="QlpDynamicLibrary"/>
+      </Item107>
+      <Item108>
+        <Filename Value="..\..\Common\QlpArrayUtilities.pas"/>
+        <UnitName Value="QlpArrayUtilities"/>
+      </Item108>
+      <Item109>
+        <Filename Value="..\..\Protection\QlpKeyPhaseState.pas"/>
+        <UnitName Value="QlpKeyPhaseState"/>
+      </Item109>
+      <Item110>
+        <Filename Value="..\..\Connection\QlpEarlyDataContext.pas"/>
+        <UnitName Value="QlpEarlyDataContext"/>
+      </Item110>
+      <Item111>
+        <Filename Value="..\..\Congestion\QlpCubicController.pas"/>
+        <UnitName Value="QlpCubicController"/>
+      </Item111>
+      <Item112>
+        <Filename Value="..\..\Datagram\QlpDatagramQueue.pas"/>
+        <UnitName Value="QlpDatagramQueue"/>
+      </Item112>
+      <Item113>
+        <Filename Value="..\..\Path\QlpPathValidator.pas"/>
+        <UnitName Value="QlpPathValidator"/>
+      </Item113>
+      <Item114>
+        <Filename Value="..\..\Path\QlpConnectionPaths.pas"/>
+        <UnitName Value="QlpConnectionPaths"/>
+      </Item114>
+      <Item115>
+        <Filename Value="..\..\Recovery\QlpEcnValidator.pas"/>
+        <UnitName Value="QlpEcnValidator"/>
+      </Item115>
+      <Item116>
+        <Filename Value="..\..\Common\QlpIpLiteral.pas"/>
+        <UnitName Value="QlpIpLiteral"/>
+      </Item116>
+      <Item117>
+        <Filename Value="..\..\Common\QlpDataEncoding.pas"/>
+        <UnitName Value="QlpDataEncoding"/>
+      </Item117>
+      <Item118>
+        <Filename Value="..\..\Config\QlpQuicConfigTypes.pas"/>
+        <UnitName Value="QlpQuicConfigTypes"/>
+      </Item118>
+      <Item119>
+        <Filename Value="..\..\Recovery\QlpDeliveryRate.pas"/>
+        <UnitName Value="QlpDeliveryRate"/>
+      </Item119>
+      <Item120>
+        <Filename Value="..\..\Path\QlpPathMtu.pas"/>
+        <UnitName Value="QlpPathMtu"/>
+      </Item120>
+      <Item121>
+        <Filename Value="..\..\Congestion\QlpBbrController.pas"/>
+        <UnitName Value="QlpBbrController"/>
+      </Item121>
+      <Item122>
+        <Filename Value="..\..\Interfaces\Connection\QlpIQuicPaths.pas"/>
+        <UnitName Value="QlpIQuicPaths"/>
+      </Item122>
+      <Item123>
+        <Filename Value="..\..\Path\QlpQuicPath.pas"/>
+        <UnitName Value="QlpQuicPath"/>
+      </Item123>
+    </Files>
+    <RequiredPkgs Count="2">
+      <Item1>
+        <PackageName Value="TlsLib4PascalPackage"/>
+        <MinVersion Major="1" Minor="2" Valid="True"/>
+      </Item1>
+      <Item2>
+        <PackageName Value="FCL"/>
+      </Item2>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+    <PublishOptions>
+      <Version Value="2"/>
+      <UseFileFilters Value="True"/>
+    </PublishOptions>
+  </Package>
+</CONFIG>

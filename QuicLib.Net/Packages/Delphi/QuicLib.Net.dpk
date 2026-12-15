@@ -1,0 +1,64 @@
+package QuicLib.Net;
+
+{$WARNINGS OFF}
+{$HINTS OFF}
+{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS OFF}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DEFINE RELEASE}
+{$ENDIF IMPLICITBUILDING}
+{$RUNONLY}
+{$IMPLICITBUILD ON}
+
+requires
+  rtl,
+  QuicLib4PascalPackage;
+
+contains
+  QlpQuicNetExceptions in '..\..\src\QlpQuicNetExceptions.pas',
+  QlpQuicNetTypes in '..\..\src\QlpQuicNetTypes.pas',
+  QlpIQuicNetSocket in '..\..\src\QlpIQuicNetSocket.pas',
+  QlpIQuicNet in '..\..\src\QlpIQuicNet.pas',
+  QlpQuicSocketAddress in '..\..\src\QlpQuicSocketAddress.pas',
+  QlpQuicSocketControl in '..\..\src\QlpQuicSocketControl.pas',
+  QlpQuicHostLookup in '..\..\src\QlpQuicHostLookup.pas',
+  QlpQuicWindowsUdpOs in '..\..\src\QlpQuicWindowsUdpOs.pas',
+  QlpQuicPosixUdpOs in '..\..\src\QlpQuicPosixUdpOs.pas',
+  QlpQuicUdpSocket in '..\..\src\QlpQuicUdpSocket.pas',
+  QlpIQuicHostResolver in '..\..\src\QlpIQuicHostResolver.pas',
+  QlpQuicConnectSteps in '..\..\src\QlpQuicConnectSteps.pas',
+  QlpQuicHostResolver in '..\..\src\QlpQuicHostResolver.pas',
+  QlpQuicEventLoop in '..\..\src\QlpQuicEventLoop.pas',
+  QlpQuicNetStates in '..\..\src\QlpQuicNetStates.pas',
+  QlpQuicNetRequests in '..\..\src\QlpQuicNetRequests.pas',
+  QlpIQuicNetCore in '..\..\src\QlpIQuicNetCore.pas',
+  QlpIQuicNetVerdictPool in '..\..\src\QlpIQuicNetVerdictPool.pas',
+  QlpQuicNetVerdictPool in '..\..\src\QlpQuicNetVerdictPool.pas',
+  QlpQuicNetEngine in '..\..\src\QlpQuicNetEngine.pas',
+  QlpQuicNetCore in '..\..\src\QlpQuicNetCore.pas',
+  QlpQuicNetStream in '..\..\src\QlpQuicNetStream.pas',
+  QlpQuicNetConnection in '..\..\src\QlpQuicNetConnection.pas',
+  QlpQuicNetStreamAdapter in '..\..\src\QlpQuicNetStreamAdapter.pas',
+  QlpQuicClient in '..\..\src\QlpQuicClient.pas',
+  QlpQuicServer in '..\..\src\QlpQuicServer.pas';
+
+end.

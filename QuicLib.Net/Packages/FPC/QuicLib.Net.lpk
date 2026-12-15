@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <Package Version="5">
+    <PathDelim Value="\"/>
+    <Name Value="QuicLib.Net"/>
+    <Type Value="RunTimeOnly"/>
+    <Author Value="Xor-el (Ugochukwu Mmaduekwe)"/>
+    <CompilerOptions>
+      <Version Value="11"/>
+      <PathDelim Value="\"/>
+      <SearchPaths>
+        <OtherUnitFiles Value="..\..\src"/>
+        <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
+      </SearchPaths>
+      <CodeGeneration>
+        <Optimizations>
+          <OptimizationLevel Value="4"/>
+        </Optimizations>
+      </CodeGeneration>
+      <Other>
+        <ConfigFile>
+          <CustomConfigFile Value="True"/>
+          <ConfigFilePath Value="..\..\..\BuildConfig\FPC\QuicLibFPCMessages.cfg"/>
+        </ConfigFile>
+      </Other>
+    </CompilerOptions>
+    <Description Value="Networking layer for QuicLib4Pascal"/>
+    <License Value="MIT License"/>
+    <Version Major="1"/>
+    <Files Count="26">
+      <Item1>
+        <Filename Value="..\..\src\QlpQuicNetExceptions.pas"/>
+        <UnitName Value="QlpQuicNetExceptions"/>
+      </Item1>
+      <Item2>
+        <Filename Value="..\..\src\QlpQuicNetTypes.pas"/>
+        <UnitName Value="QlpQuicNetTypes"/>
+      </Item2>
+      <Item3>
+        <Filename Value="..\..\src\QlpIQuicNetSocket.pas"/>
+        <UnitName Value="QlpIQuicNetSocket"/>
+      </Item3>
+      <Item4>
+        <Filename Value="..\..\src\QlpIQuicNet.pas"/>
+        <UnitName Value="QlpIQuicNet"/>
+      </Item4>
+      <Item5>
+        <Filename Value="..\..\src\QlpQuicSocketAddress.pas"/>
+        <UnitName Value="QlpQuicSocketAddress"/>
+      </Item5>
+      <Item6>
+        <Filename Value="..\..\src\QlpQuicWindowsUdpOs.pas"/>
+        <UnitName Value="QlpQuicWindowsUdpOs"/>
+      </Item6>
+      <Item7>
+        <Filename Value="..\..\src\QlpQuicPosixUdpOs.pas"/>
+        <UnitName Value="QlpQuicPosixUdpOs"/>
+      </Item7>
+      <Item8>
+        <Filename Value="..\..\src\QlpQuicUdpSocket.pas"/>
+        <UnitName Value="QlpQuicUdpSocket"/>
+      </Item8>
+      <Item9>
+        <Filename Value="..\..\src\QlpQuicEventLoop.pas"/>
+        <UnitName Value="QlpQuicEventLoop"/>
+      </Item9>
+      <Item10>
+        <Filename Value="..\..\src\QlpQuicNetStates.pas"/>
+        <UnitName Value="QlpQuicNetStates"/>
+      </Item10>
+      <Item11>
+        <Filename Value="..\..\src\QlpQuicNetRequests.pas"/>
+        <UnitName Value="QlpQuicNetRequests"/>
+      </Item11>
+      <Item12>
+        <Filename Value="..\..\src\QlpIQuicNetCore.pas"/>
+        <UnitName Value="QlpIQuicNetCore"/>
+      </Item12>
+      <Item13>
+        <Filename Value="..\..\src\QlpIQuicNetVerdictPool.pas"/>
+        <UnitName Value="QlpIQuicNetVerdictPool"/>
+      </Item13>
+      <Item14>
+        <Filename Value="..\..\src\QlpQuicNetVerdictPool.pas"/>
+        <UnitName Value="QlpQuicNetVerdictPool"/>
+      </Item14>
+      <Item15>
+        <Filename Value="..\..\src\QlpQuicNetEngine.pas"/>
+        <UnitName Value="QlpQuicNetEngine"/>
+      </Item15>
+      <Item16>
+        <Filename Value="..\..\src\QlpQuicNetCore.pas"/>
+        <UnitName Value="QlpQuicNetCore"/>
+      </Item16>
+      <Item17>
+        <Filename Value="..\..\src\QlpQuicNetStream.pas"/>
+        <UnitName Value="QlpQuicNetStream"/>
+      </Item17>
+      <Item18>
+        <Filename Value="..\..\src\QlpQuicNetConnection.pas"/>
+        <UnitName Value="QlpQuicNetConnection"/>
+      </Item18>
+      <Item19>
+        <Filename Value="..\..\src\QlpQuicNetStreamAdapter.pas"/>
+        <UnitName Value="QlpQuicNetStreamAdapter"/>
+      </Item19>
+      <Item20>
+        <Filename Value="..\..\src\QlpQuicClient.pas"/>
+        <UnitName Value="QlpQuicClient"/>
+      </Item20>
+      <Item21>
+        <Filename Value="..\..\src\QlpQuicServer.pas"/>
+        <UnitName Value="QlpQuicServer"/>
+      </Item21>
+      <Item22>
+        <Filename Value="..\..\src\QlpQuicSocketControl.pas"/>
+        <UnitName Value="QlpQuicSocketControl"/>
+      </Item22>
+      <Item23>
+        <Filename Value="..\..\src\QlpQuicHostLookup.pas"/>
+        <UnitName Value="QlpQuicHostLookup"/>
+      </Item23>
+      <Item24>
+        <Filename Value="..\..\src\QlpQuicConnectSteps.pas"/>
+        <UnitName Value="QlpQuicConnectSteps"/>
+      </Item24>
+      <Item25>
+        <Filename Value="..\..\src\QlpIQuicHostResolver.pas"/>
+        <UnitName Value="QlpIQuicHostResolver"/>
+      </Item25>
+      <Item26>
+        <Filename Value="..\..\src\QlpQuicHostResolver.pas"/>
+        <UnitName Value="QlpQuicHostResolver"/>
+      </Item26>
+    </Files>
+    <RequiredPkgs Count="2">
+      <Item1>
+        <PackageName Value="QuicLib4PascalPackage"/>
+        <MinVersion Major="1" Valid="True"/>
+      </Item1>
+      <Item2>
+        <PackageName Value="FCL"/>
+      </Item2>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
+    <PublishOptions>
+      <Version Value="2"/>
+      <UseFileFilters Value="True"/>
+    </PublishOptions>
+  </Package>
+</CONFIG>

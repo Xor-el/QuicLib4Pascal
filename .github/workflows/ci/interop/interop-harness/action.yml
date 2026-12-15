@@ -1,0 +1,94 @@
+name: Interop harness
+description: >-
+  Compile the interop programs against the already-built packages, run the decoder, connection
+  and endpoint fuzzer, and run the direct interop matrix where asked to. Shared by the native
+  jobs so the harness lives in one place, not duplicated per job. The VM jobs run the same
+  script inside the VM, after the build.
+
+inputs:
+  fpc-target:
+    description: The FPC target triple to compile the interop programs for (e.g. x86_64-linux).
+    required: true
+  run-interop:
+    description: Whether to run the interop harness at all.
+    required: false
+    default: 'true'
+  direct:
+    description: >-
+      The direct interop matrix: 'peers' (ngtcp2 and OpenSSL, built from their pinned tags and
+      cached; Linux only), 's_client' (the self cells, the endpoint's client against its server, and
+      the cell any OpenSSL >= 3.2 serves) or empty for none. The 'peers' matrix has the self cells too.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # one cache entry per set of pinned tags and way of building them
+    - name: Interop peer cache key
+      if: inputs.run-interop == 'true' && inputs.direct == 'peers'
+      id: peers
+      shell: bash
+      env:
+        SCRIPT_HASH: ${{ hashFiles('.github/workflows/ci/interop/build-quic-peers.sh') }}
+      run: |
+        tags="$(python3 -I -c 'import json, sys; s = json.load(open(sys.argv[1]))["sources"]; print("-".join(s[n]["tag"] for n in sorted(s)))' \
+          .github/workflows/ci/interop/quic-interop-peers.json)"
+        echo "key=quic-peers-$RUNNER_OS-$RUNNER_ARCH-$tags-$SCRIPT_HASH" >> "$GITHUB_OUTPUT"
+
+    # restored and saved apart, so that a failing matrix keeps the peers it built
+    - name: Restore the interop peers
+      if: inputs.run-interop == 'true' && inputs.direct == 'peers'
+      id: peer-cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/quic-peers/install
+        key: ${{ steps.peers.outputs.key }}
+
+    - name: Interop peer build tools
+      if: >-
+        inputs.run-interop == 'true' && inputs.direct == 'peers' &&
+        steps.peer-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake ninja-build pkg-config libev-dev
+
+    - name: Run interop harness
+      if: inputs.run-interop == 'true'
+      shell: bash
+      env:
+        MAKE_RUN_QUIC_INTEROP: 'true'
+        FPC_TARGET: ${{ inputs.fpc-target }}
+        QUIC_DIRECT: ${{ inputs.direct }}
+      run: bash .github/workflows/ci/interop/interop-build.sh
+
+    # a peer's stamp is written only once it is built whole
+    - name: Check the built interop peers
+      if: >-
+        always() && inputs.run-interop == 'true' && inputs.direct == 'peers' &&
+        steps.peer-cache.outputs.cache-hit != 'true'
+      id: built-peers
+      shell: bash
+      run: |
+        if [ -f "$HOME/quic-peers/install/ngtcp2/stamp" ] &&
+          [ -f "$HOME/quic-peers/install/openssl/stamp" ]; then
+          echo "complete=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Save the interop peers
+      if: always() && steps.built-peers.outputs.complete == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/quic-peers/install
+        key: ${{ steps.peers.outputs.key }}
+
+    - name: Upload the direct matrix logs
+      if: failure() && inputs.run-interop == 'true' && inputs.direct != ''
+      uses: actions/upload-artifact@v7
+      with:
+        name: quic-direct-${{ runner.os }}-${{ runner.arch }}
+        path: |
+          QuicLib.Interop/FreePascal.Interop/bin/direct/**/*.log
+          QuicLib.Interop/FreePascal.Interop/bin/direct/**/*.err
+        if-no-files-found: ignore
