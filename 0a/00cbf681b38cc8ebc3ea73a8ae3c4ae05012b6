@@ -1,0 +1,22 @@
+README.md
+  s_671f8b9dad349d::t_cfbc60d6d0e6aa 250
+  s_671f8b9dad349d::t_37280d15d8bb49 17
+  s_671f8b9dad349d::t_523b2480f2b5e8 38
+  s_671f8b9dad349d::t_f4eb6555f1ebec 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a00cbf681b38cc8ebc3ea73a8ae3c4ae05012b6",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
