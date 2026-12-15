@@ -1,0 +1,46 @@
+.github/workflows/ci/ppc64-sys-setup.sh
+  s_58c2500f7bd9a9::t_fa797e183cd45d 20
+  s_58c2500f7bd9a9::t_15d279bd0c8cb8 1-19,21-55
+.github/workflows/ci/ppc64-sys-fpc.sh
+  s_58c2500f7bd9a9::t_15d279bd0c8cb8 1-5,7-25,27-42,44-47
+  s_58c2500f7bd9a9::t_714ffab4d874e1 6,43
+  s_58c2500f7bd9a9::t_73fe390bbd7b36 26
+.github/workflows/ci/targets.json
+  s_58c2500f7bd9a9::t_f04cf40b9d307e 14
+.github/workflows/make.yml
+  s_58c2500f7bd9a9::t_f04cf40b9d307e 19,451-481,483-499
+  s_58c2500f7bd9a9::t_a441fdf887abd3 482
+  s_58c2500f7bd9a9::t_c827dcbdbe32b2 500
+.github/workflows/ci/ppc64-sys-images.env
+  s_58c2500f7bd9a9::t_d772f2423650a0 1-23
+.github/workflows/ci/ppc64-sys-build.sh
+  s_58c2500f7bd9a9::t_eb37a982d79f07 33
+  s_58c2500f7bd9a9::t_aafcfa94b1da77 81
+  s_58c2500f7bd9a9::t_101ff92b3f2f06 1-19,21-32,34-36,38-80,82-104
+  s_58c2500f7bd9a9::t_714ffab4d874e1 20
+  s_58c2500f7bd9a9::t_ad3af0632332bb 37
+.github/workflows/ci/shared/ppc64-lo-up.pas
+  s_58c2500f7bd9a9::t_101ff92b3f2f06 1-36
+.github/workflows/ci/ppc64-sys-guest-init.sh
+  s_58c2500f7bd9a9::t_5e123f7b7cfbaa 1-17
+.github/workflows/ci/ppc64-sys-run.sh
+  s_58c2500f7bd9a9::t_7d9259549bf38c 1-69
+.github/workflows/ci/shared/ppc64csustubs.pas
+  s_58c2500f7bd9a9::t_9d16abc0bb3364 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f92ebc2d0adc0e4dbcb54eb8d8f514a434ecd3f8",
+  "prompts": {},
+  "sessions": {
+    "s_58c2500f7bd9a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e4ebf0d-4f7f-4aa1-af4b-bfefa3869c24",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
