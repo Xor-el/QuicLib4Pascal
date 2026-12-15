@@ -1,0 +1,21 @@
+.github/workflows/ci/lint/layer-lint.sh
+  s_671f8b9dad349d::t_27452f29df4d2a 34
+.github/workflows/make.yml
+  s_671f8b9dad349d::t_27452f29df4d2a 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0c245124ec8efb9b0577e720441731466fb3d1a7",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
