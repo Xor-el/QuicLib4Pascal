@@ -14,7 +14,7 @@
 
 ---
 
-**QuicLib4Pascal** is a fully managed, from-scratch QUIC ([RFC 9000](https://www.rfc-editor.org/rfc/rfc9000)) client and server for modern Object Pascal (Delphi and FreePascal), with TLS 1.3 from [TlsLib4Pascal](https://github.com/Xor-el/TlsLib4Pascal), released under the permissive [MIT License](LICENSE).
+**QuicLib4Pascal** is a fully managed, from-scratch QUIC ([RFC 9000](https://www.rfc-editor.org/rfc/rfc9000)) client and server for modern Object Pascal (Delphi and FreePascal), released under the permissive [MIT License](LICENSE).
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@
 
 - **Fully managed, from-scratch** -- one pure Object Pascal QUIC engine, no native QUIC library to ship
 - **QUIC v1 and v2** -- RFC 9000, 9001 and 9002 and RFC 9369, with compatible version negotiation (RFC 9368)
-- **TLS 1.3 by TlsLib4Pascal** -- the server's chain and name verified by default, fail-closed; the post-quantum hybrid key exchange offered
+- **TLS 1.3, verified by default** -- the server's chain and name checked and fail-closed; the post-quantum hybrid key exchange offered
 - **Streams and datagrams** -- flow-controlled bidirectional and unidirectional streams, and unreliable datagrams (RFC 9221)
 - **Resumption and 0-RTT** -- resumption is on; 0-RTT stays off unless both sides ask, and a `TQuicServer` stream's `Read` never returns replayable bytes
 - **Loss recovery and congestion control** -- CUBIC (default), BBRv3 (opt-in, see the [patent notice](docs/cookbook.md#bbr)) or NewReno, pacing and ECN
@@ -61,7 +61,7 @@
 <details>
 <summary><strong>TLS &amp; cryptography</strong></summary>
 
-The TLS 1.3 handshake, certificate verification and the cryptographic primitives come from TlsLib4Pascal; QuicLib4Pascal derives the QUIC keys and protects every packet itself ([RFC 9001](https://www.rfc-editor.org/rfc/rfc9001), [RFC 9369](https://www.rfc-editor.org/rfc/rfc9369)). Any TLS 1.3 configuration TlsLib4Pascal can build, with an application protocol -- a private CA, the operating system's root store, a pinned key -- can drive a QUIC connection.
+QuicLib4Pascal derives the QUIC keys and protects every packet itself ([RFC 9001](https://www.rfc-editor.org/rfc/rfc9001), [RFC 9369](https://www.rfc-editor.org/rfc/rfc9369)). Any TLS 1.3 configuration with an application protocol -- a private CA, the operating system's root store, a pinned key -- can drive a QUIC connection.
 
 </details>
 
@@ -244,11 +244,10 @@ Full usage docs live in [`docs/`](docs/README.md):
 - **[Pluggable parts](docs/pluggable-tls-and-crypto.md)** -- a TLS configuration of your own, your own TLS or crypto backend, congestion control, sockets and clocks, and the endpoint and server settings.
 - **[Driving the core](docs/sans-io-driving.md)** -- the sans-IO endpoint and connections under your own event loop, with tracing.
 - **[Security model](docs/security-model.md)** -- the invariants and where each is enforced, 0-RTT replay, handshake floods, and what is left to the application.
-- **[TlsLib4Pascal docs](https://github.com/Xor-el/TlsLib4Pascal/tree/master/docs)** -- trust, the operating system's root store, mutual TLS and every other TLS setting.
 
 ## Security
 
-QuicLib4Pascal is **verified and fail-closed by default**: a client checks the server's chain and name through TlsLib4Pascal and will not finish a handshake it cannot verify; 0-RTT is **off** unless both sides ask; and a server bounds its handshakes and the data a peer can leave buffered. The guarantees and where each is enforced are in the **[security model](docs/security-model.md)**.
+QuicLib4Pascal is **verified and fail-closed by default**: a client checks the server's chain and name and will not finish a handshake it cannot verify; 0-RTT is **off** unless both sides ask; and a server bounds its handshakes and the data a peer can leave buffered. The guarantees and where each is enforced are in the **[security model](docs/security-model.md)**.
 
 Found a vulnerability? Please report it **privately** -- see **[SECURITY.md](SECURITY.md)**.
 
