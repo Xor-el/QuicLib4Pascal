@@ -76,6 +76,7 @@ type
     procedure EndTesting;
     procedure Suspend;
     procedure StartTesting(ARetest: Boolean);
+    procedure ContinueTesting;
   public
     constructor Create;
     /// <summary>The codepoint for the next datagram: ECT(0) while testing and once capable, and
@@ -113,9 +114,9 @@ type
     /// raised the largest acknowledged of the space; the counts of any other do not count, and
     /// cannot fail validation (RFC 9000 13.4.2.1). The counts cannot be split between paths, so
     /// a rise short of the packets acknowledged, some of them of another validation, neither
-    /// fails nor validates, and the path is tested again if no more marks would follow.
-    /// Returns True when the CE count rose: a congestion event (RFC 9000
-    /// 13.4.2.1, RFC 9002 7.3.1).
+    /// fails nor validates, and more packets are marked for the same validation if none would
+    /// follow. Returns True when the CE count rose: a congestion event (RFC 9000 13.4.2.1,
+    /// RFC 9002 7.3.1).
     /// </summary>
     function OnAck(ASpace: TQuicPacketSpace; AHasCounts: Boolean; const ACounts: TQuicEcnCounts;
       ALargestIncreased: Boolean): Boolean;
@@ -179,7 +180,7 @@ begin
   // no more marks would follow to decide on
   if FUndecided then
   begin
-    StartTesting(True);
+    ContinueTesting;
     Exit;
   end;
   Enter(TQuicEcnState.Unknown);
@@ -206,6 +207,15 @@ begin
   FPtosInARow := 0;
   // the marks sent so far, of the path left or before the retest, are not of this testing
   FFirstMark := FNextMark;
+end;
+
+procedure TEcnValidator.ContinueTesting;
+begin
+  // the validation stays the same: its marks still in flight go on counting as its own
+  Enter(TQuicEcnState.Testing);
+  FRetest := True;
+  FTestingSent := 0;
+  FTestingStart := 0;
 end;
 
 function TEcnValidator.Codepoint(ANow: TQuicInstant; APto: TQuicDuration): TQuicEcn;
@@ -358,11 +368,12 @@ begin
   begin
     if LUnsure then
     begin
-      // the marks of the other validation are all older than those of a retest
+      // mark more until a frame free of other marks decides: those are older than this
+      // validation and run out
       if FState = TQuicEcnState.Testing then
         FUndecided := True
       else if FState = TQuicEcnState.Unknown then
-        StartTesting(True);
+        ContinueTesting;
     end
     else if FState in [TQuicEcnState.Testing, TQuicEcnState.Unknown] then
       Enter(TQuicEcnState.Capable);

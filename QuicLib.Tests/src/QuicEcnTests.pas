@@ -101,6 +101,8 @@ type
     procedure TestAShortRiseDoesNotValidateOnAnotherPathsMarks;
     procedure TestAnUndecidedTestIsFollowedByAnother;
     procedure TestAnUndecidedAcknowledgmentWhileTestingLeadsToAnotherTest;
+    procedure TestABleachingPathFailsOnFramesThatSpanTwoRoundsOfMarks;
+    procedure TestMarksLeftOfAnUndecidedTestStillFailIt;
     procedure TestAfterARestartOnlyThePathsOwnPacketsCountAsLost;
     procedure TestEct1OfBeforeIsNoFaultOfTheNewPath;
     procedure TestOneProbeTimeoutDoesNotSuspend;
@@ -542,6 +544,50 @@ begin
   CheckPhase(TQuicEcnPhase.Testing, 'the test goes on');
   CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.Ect0, 'it ends with no verdict');
   CheckPhase(TQuicEcnPhase.Retesting, 'and another follows');
+end;
+
+procedure TTestQuicEcnValidator.TestABleachingPathFailsOnFramesThatSpanTwoRoundsOfMarks;
+var
+  LAway, LFirstRound: UInt64;
+  LI: Int32;
+begin
+  FEcn.Restart;
+  Mark(2, TQuicPacketSpace.ApplicationData, 1000);
+  LAway := FLastMark;
+  FEcn.Revisit(False);
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
+  LFirstRound := FLastMark;
+  CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.NotEct, 'the test is over');
+  // this path clears the codepoint: only the other one's two marks are counted
+  FEcn.OnMarkedAcked(LAway - 1);
+  FEcn.OnMarkedAcked(LAway);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 5, LFirstRound - 5, True);
+  CheckPhase(TQuicEcnPhase.Retesting, 'undecided');
+  Mark(5, TQuicPacketSpace.ApplicationData, 3000);
+  // the rest of the first round and the whole of the second
+  for LI := 0 to 4 do
+    FEcn.OnMarkedAcked(LFirstRound - UInt64(LI));
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 5, FLastMark, True);
+  CheckState(TQuicEcnState.Failed, 'failed');
+end;
+
+procedure TTestQuicEcnValidator.TestMarksLeftOfAnUndecidedTestStillFailIt;
+var
+  LAway, LFirstRound: UInt64;
+begin
+  FEcn.Restart;
+  Mark(2, TQuicPacketSpace.ApplicationData, 1000);
+  LAway := FLastMark;
+  FEcn.Revisit(False);
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
+  LFirstRound := FLastMark;
+  FEcn.OnMarkedAcked(LAway - 1);
+  FEcn.OnMarkedAcked(LAway);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 5, LFirstRound - 5, True);
+  CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.Ect0, 'it ends undecided');
+  // nothing of the second round is sent: what is left of the first decides
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 5, LFirstRound, True);
+  CheckState(TQuicEcnState.Failed, 'failed');
 end;
 
 procedure TTestQuicEcnValidator.TestTheTimeoutsOfAnotherPathDoNotSuspendANewTest;
