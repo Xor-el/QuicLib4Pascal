@@ -346,6 +346,8 @@ const
   ErrConnReset = ESysECONNRESET;
   ErrConnRefused = ESysECONNREFUSED;
   ErrNetReset = ESysENETRESET;
+  ErrNetUnreachable = ESysENETUNREACH;
+  ErrHostUnreachable = ESysEHOSTUNREACH;
   ErrMessageSize = ESysEMSGSIZE;
   ErrNoProtocolOption = ESysENOPROTOOPT;
   ErrNotSupported = ESysEOPNOTSUPP;
@@ -360,6 +362,8 @@ const
   ErrConnReset = ECONNRESET;
   ErrConnRefused = ECONNREFUSED;
   ErrNetReset = ENETRESET;
+  ErrNetUnreachable = ENETUNREACH;
+  ErrHostUnreachable = EHOSTUNREACH;
   ErrMessageSize = EMSGSIZE;
   ErrNoProtocolOption = ENOPROTOOPT;
   ErrNotSupported = EOPNOTSUPP;
@@ -1204,7 +1208,8 @@ end;
 class function TQuicPosixUdpOs.IsTransientReceiveError(AError: Int32): Boolean;
 begin
   Result := (AError = ErrConnReset) or (AError = ErrConnRefused) or
-    (AError = ErrNetReset) or (AError = ErrMessageSize);
+    (AError = ErrNetReset) or (AError = ErrMessageSize) or (AError = ErrNetUnreachable) or
+    (AError = ErrHostUnreachable);
 end;
 
 class function TQuicPosixUdpOs.Wait(const AHandles: array of TQuicPosixUdpHandle;

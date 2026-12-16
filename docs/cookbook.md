@@ -639,7 +639,7 @@ begin
 end;
 ```
 
-`LServer.Abort` instead of `Close` ends everything at once, and `Close(AGraceMs)` sets the time it may take. A client has the same calls. Releasing a connection closes it at once, so a sender that must know its data arrived waits for the peer to answer or to close.
+`LServer.Abort` instead of `Close` ends everything at once, and `Close(AGraceMs)` sets the time it may take. A client has the same calls. `Close` does nothing on a connection that is already closed or lost, so it needs no guard. Releasing a connection closes it at once, so a sender that must know its data arrived calls `WaitAcknowledged` on the stream after `Finish`, before it lets go.
 
 ## Tune the socket
 

@@ -27,7 +27,8 @@ uses
 // call that would wait raises EQuicInvalidOperationException when made on the I/O thread of the
 // client or server, as from a trace sink. Once the owner was closed the calls raise
 // EQuicNetClosed, and after a failure of the owner EQuicNetConnectionLost, but for those that
-// only answer.
+// only answer and those that only give something up (Close, Reset, StopSending, Abandon), which
+// then do nothing.
 
 type
   /// <summary>
@@ -106,13 +107,18 @@ type
     /// data arrived calls it before it releases the stream. Raises
     /// EQuicInvalidOperationException before Finish, after a Reset that came before the
     /// acknowledgment (also one that comes while it waits), on a stream with nothing to send
-    /// and on the I/O thread, EQuicNetStreamStopped when the peer asked to stop, and
-    /// EQuicNetConnectionLost.</summary>
+    /// and on the I/O thread, EQuicNetStreamStopped when the peer asked to stop,
+    /// EQuicNetEarlyDataRejected when a rejection of 0-RTT took the stream (also while it
+    /// waits), and EQuicNetConnectionLost.</summary>
     function WaitAcknowledged(ATimeoutMs: Int32): Boolean;
-    /// <summary>Abandons the send part and the bytes not yet sent. Not waited for.</summary>
+    /// <summary>Abandons the send part and the bytes not yet sent. Not waited for. Nothing is
+    /// sent, and nothing raised, once the connection is closed or lost, its owner closed or the
+    /// stream taken by a rejection of 0-RTT. Raises EQuicArgumentException for an error code
+    /// above 2^62 - 1 and EQuicInvalidOperationException for a stream with nothing to
+    /// send.</summary>
     procedure Reset(AErrorCode: UInt64);
-    /// <summary>Gives up the receive part and asks the peer to stop. Not waited
-    /// for.</summary>
+    /// <summary>Gives up the receive part and asks the peer to stop. Not waited for. As Reset,
+    /// it raises only for the error code and for a stream with nothing to receive.</summary>
     procedure StopSending(AErrorCode: UInt64);
     /// <summary>As IQuicStreams.SetPriority: urgency 0 (most urgent) to 7, 3 unless set;
     /// incremental unless set. Not waited for. Raises EQuicArgumentException for an urgency
@@ -140,7 +146,8 @@ type
     /// up, and EQuicNetConnectionLost for a connection that is lost.</summary>
     procedure Switch;
     /// <summary>Gives the path up and retires its connection ID. Not waited for. Nothing
-    /// happens for the current path.</summary>
+    /// happens for the current path, or once the connection is closed or lost or its owner
+    /// closed.</summary>
     procedure Abandon;
     /// <summary>The path as of the last pass of the I/O thread.</summary>
     function Info: TQuicNetPathInfo;
@@ -200,7 +207,9 @@ type
     function InitiateKeyUpdate: Boolean;
     function Info: TQuicNetConnectionInfo;
     /// <summary>Closes with an application error code, 0 when none is given, and a reason. Not
-    /// waited for.</summary>
+    /// waited for. Does nothing, and raises nothing, when the connection is already closed or
+    /// lost or its owner was closed. Raises EQuicArgumentException for an error code above
+    /// 2^62 - 1.</summary>
     procedure Close(AErrorCode: UInt64 = 0; const AReason: TBytes = nil);
     /// <summary>True once the closing or draining period is over, also after the owner was
     /// closed.</summary>
@@ -323,9 +332,10 @@ type
     /// TQuicNetLimits.MaxUnsentPerStream; what the core has not yet taken still counts against
     /// it for a later Write. If the server rejects 0-RTT, the library drops every byte queued
     /// here or written before the handshake completed, and never sends it again: the next Read
-    /// of each of these streams raises EQuicNetEarlyDataRejected, and so does a Write, unless
-    /// the stream was finished, whose Write raises EQuicInvalidOperationException as after any
-    /// Finish. The caller asks again after WaitHandshake. What is sent before the handshake
+    /// of each of these streams raises EQuicNetEarlyDataRejected, as do WaitAcknowledged and a
+    /// Write, unless the stream was finished, whose Write raises
+    /// EQuicInvalidOperationException as after any Finish. The caller asks again after
+    /// WaitHandshake. What is sent before the handshake
     /// completes can be replayed (RFC 9001 9.2). Raises EQuicArgumentException for an address
     /// without a family, one the socket cannot reach (an IPv6 address from an IPv4-only
     /// socket) or a server name the connection refuses, EQuicNotSupportedException
@@ -368,7 +378,8 @@ type
     /// without a bound, for the certificate decision threads.</summary>
     procedure Close(AGraceMs: Int32); overload;
     /// <summary>Closes at once, sending one close per connection and waiting for no decision
-    /// thread.</summary>
+    /// thread. A socket with no room is waited for at most 100 ms in all; the closes it has not
+    /// taken by then are not sent.</summary>
     procedure Abort;
     /// <summary>True once no certificate decision thread is left after a close, and so none
     /// holds the resolver or the clock; False before a close, when the time runs out, and on

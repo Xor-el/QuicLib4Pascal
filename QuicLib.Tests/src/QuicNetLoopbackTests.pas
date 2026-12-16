@@ -900,8 +900,11 @@ begin
   CheckEquals(LInfo.Path.Local.Port, FPeer.Info.Connection.Remote.Port, 'the server followed');
   // the current path stays
   LPath.Abandon;
-  LPath := nil;
   Echo(1000, 4);
+  // nothing is left to give up on a connection that is closed
+  FConnection.Close;
+  LPath.Abandon;
+  LPath := nil;
 end;
 
 procedure TTestQuicNetLoopbackMigration.TestAPathThatCarriesNothingBackFails;
@@ -967,6 +970,15 @@ begin
   LRaised := False;
   try
     FClient.Connect([FServer.LocalAddress], TSupportQuicNetConfigs.ServerName,
+      TSupportQuicNetPair.TimeoutMs);
+  except
+    on E: EQuicNetResolveFailed do
+      LRaised := True;
+  end;
+  CheckTrue(LRaised, 'no IPv4 candidate is left for it');
+  LRaised := False;
+  try
+    FClient.Connect(FServer.LocalAddress, TSupportQuicNetConfigs.ServerName,
       TSupportQuicNetPair.TimeoutMs);
   except
     on E: EQuicArgumentException do

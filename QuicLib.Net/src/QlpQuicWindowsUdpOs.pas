@@ -885,7 +885,8 @@ end;
 class function TQuicWindowsUdpOs.IsTransientReceiveError(AError: Int32): Boolean;
 begin
   Result := (AError = WSAECONNRESET) or (AError = WSAECONNREFUSED) or
-    (AError = WSAENETRESET) or (AError = WSAEMSGSIZE);
+    (AError = WSAENETRESET) or (AError = WSAEMSGSIZE) or (AError = WSAENETUNREACH) or
+    (AError = WSAEHOSTUNREACH);
 end;
 
 class function TQuicWindowsUdpOs.Wait(const AHandles: array of TQuicWindowsUdpHandle;
