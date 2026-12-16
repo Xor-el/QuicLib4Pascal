@@ -25,8 +25,8 @@ type
 
   /// <summary>
   /// What opening a token found. Unvalidated is a token that proves nothing; InvalidRetry is an
-  /// authentic Retry token that does not fit the packet, which closes with INVALID_TOKEN (RFC 9000
-  /// 8.1.2).
+  /// authentic Retry token that does not fit the packet, which closes with INVALID_TOKEN (RFC
+  /// 9000 8.1.2).
   /// </summary>
   TQuicTokenCheck = (Valid, Unvalidated, InvalidRetry);
 

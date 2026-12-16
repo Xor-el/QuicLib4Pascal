@@ -35,13 +35,13 @@ type
     ['{ECF8BF87-074F-4CE7-B905-8E315312AD1C}']
     function TagSize: Int32;
     /// <summary>Seals in place. The nonce is the iv xor the left-padded packet number (RFC 9001
-    /// 5.3); the associated data is APacket[AHeaderOffset, AHeaderLength); the payload follows the
-    /// header and the tag is written after it. Returns payload plus tag length.</summary>
+    /// 5.3); the associated data is APacket[AHeaderOffset, AHeaderLength); the payload follows
+    /// the header and the tag is written after it. Returns payload plus tag length.</summary>
     function Seal(APacketNumber: UInt64; const APacket: TBytes;
       AHeaderOffset, AHeaderLength, APayloadLength: Int32): Int32;
     /// <summary>Opens in place the ciphertext that follows the header. False on authentication
-    /// failure or input shorter than the tag, with no plaintext left; bytes outside the ciphertext
-    /// are untouched.</summary>
+    /// failure or input shorter than the tag, with no plaintext left; bytes outside the
+    /// ciphertext are untouched.</summary>
     function TryOpen(APacketNumber: UInt64; const APacket: TBytes;
       AHeaderOffset, AHeaderLength, ACiphertextLength: Int32; out APlainLength: Int32): Boolean;
   end;

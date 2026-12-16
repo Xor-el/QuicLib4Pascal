@@ -30,11 +30,12 @@ uses
 
 type
   /// <summary>The crypto providers the suites run over: TlsLib's portable provider, or the OS
-  /// overlay over it (which is the portable one where the platform has no native facets).</summary>
+  /// overlay over it (which is the portable one where the platform has no native
+  /// facets).</summary>
   TQuicCryptoChoice = (Portable, OS);
 
-  /// <summary>The one place the suites obtain their providers. QUICLIB_CRYPTO_PROVIDER=portable|os
-  /// selects; unset is portable.</summary>
+  /// <summary>The one place the suites obtain their providers.
+  /// QUICLIB_CRYPTO_PROVIDER=portable|os selects; unset is portable.</summary>
   TSupportQuicCrypto = class sealed(TObject)
   public
     const

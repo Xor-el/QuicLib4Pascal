@@ -10,8 +10,8 @@
 (* &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&& *)
 
 /// <summary>What the layer knows of each connection and stream, and the small types the
-/// application threads and the I/O thread share: failures as values, deadlines, waiter lists and
-/// the records of the verdict workers. Nothing here references a core connection.</summary>
+/// application threads and the I/O thread share: failures as values, deadlines, waiter lists
+/// and the records of the verdict workers. Nothing here references a core connection.</summary>
 unit QlpQuicNetStates;
 
 {$I ..\..\QuicLib\src\Include\QuicLib.inc}
@@ -121,8 +121,8 @@ type
     /// <summary>The bytes counted by earlier Write calls that the core has not taken and that
     /// were not discarded.</summary>
     Unsent: Int32;
-    /// <summary>A Write waits for room on the connection's Waiters, so that taking bytes into the
-    /// core signals it.</summary>
+    /// <summary>A Write waits for room on the connection's Waiters, so that taking bytes into
+    /// the core signals it.</summary>
     WriterWaiting: Boolean;
     /// <summary>The end of the data received in 0-RTT, and the bytes read so far.</summary>
     EarlyEnd, ReadOffset: UInt64;
@@ -182,8 +182,8 @@ type
     Handles: Int32;
     DroppedEvents: Int64;
     Waiters: TQuicNetWaiterList;
-    /// <summary>The core's MaxSize as of the last pass that touched the connection; -1 while the
-    /// peer has not enabled datagrams or its value is not known.</summary>
+    /// <summary>The core's MaxSize as of the last pass that touched the connection; -1 while
+    /// the peer has not enabled datagrams or its value is not known.</summary>
     MaxDatagramSize: Int32;
     /// <summary>The charged bytes of the datagrams the send calls took that the core has not
     /// taken, or dropped.</summary>

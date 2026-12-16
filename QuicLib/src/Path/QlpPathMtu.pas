@@ -98,8 +98,8 @@ type
     function CanSearch(ANow: TQuicInstant): Boolean; inline;
     /// <summary>The size of the next probe, within ACeiling, the largest payload the path may
     /// carry, when one is to be sent at ANow; the caller reports it sent with OnProbeSent. The
-    /// first probe of a search is at the ceiling, as a path of an ordinary link settles there at
-    /// once; after a failure it is the middle of what is left (RFC 8899 5.3.2). While a
+    /// first probe of a search is at the ceiling, as a path of an ordinary link settles there
+    /// at once; after a failure it is the middle of what is left (RFC 8899 5.3.2). While a
     /// confirmation is under way (BeginConfirmation) it is the size in use, whatever the
     /// phase.</summary>
     function TryNextProbe(ANow: TQuicInstant; ACeiling: Int32; out ASize: Int32): Boolean;
@@ -113,20 +113,21 @@ type
     /// losses, as one is not a verdict on the path (RFC 8899 5.1.3, 5.3.1). A probe at the size
     /// in use counts only while a confirmation is under way.</summary>
     procedure OnProbeLost(ANow: TQuicInstant; ACeiling: Int32);
-    /// <summary>A packet above the floor, no probe, sent at ASentAt, was declared lost.</summary>
+    /// <summary>A packet above the floor, no probe, sent at ASentAt, was declared
+    /// lost.</summary>
     procedure OnLargeLost(ASentAt: TQuicInstant);
     /// <summary>A packet of ASize bytes, sent at ASentAt, was acknowledged: one above the floor
     /// shows that the path carries them, one at the floor sent after the first of the packets
     /// above it that were lost was sent shows that it still carries the floor.</summary>
     procedure OnAcked(ASize: Int32; ASentAt: TQuicInstant);
-    /// <summary>Whether the path may drop the packets above the floor: BlackHoleThreshold of them
-    /// were lost, none acknowledged since, and the floor still passes. A congested path that
-    /// drops the tail of a burst looks the same, so this only calls for
+    /// <summary>Whether the path may drop the packets above the floor: BlackHoleThreshold of
+    /// them were lost, none acknowledged since, and the floor still passes. A congested path
+    /// that drops the tail of a burst looks the same, so this only calls for
     /// BeginConfirmation.</summary>
     function IsSuspect: Boolean;
-    /// <summary>Whether MaxProbes probes at the size in use were lost during a confirmation, none
-    /// of the packets above the floor acknowledged since: the path is a black hole (RFC 8899
-    /// 4.3). Asked once the acknowledgments of a frame are in.</summary>
+    /// <summary>Whether MaxProbes probes at the size in use were lost during a confirmation,
+    /// none of the packets above the floor acknowledged since: the path is a black hole (RFC
+    /// 8899 4.3). Asked once the acknowledgments of a frame are in.</summary>
     function IsBlackHole: Boolean;
     /// <summary>Probes at the size in use are to show whether the path carries it (RFC 8899
     /// 4.3): TryNextProbe gives that size until one is acknowledged, or MaxProbes of them are

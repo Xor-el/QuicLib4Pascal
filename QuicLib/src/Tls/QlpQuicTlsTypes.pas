@@ -27,8 +27,8 @@ type
   TQuicTlsOutputKind = (HandshakeData, ReadSecret, WriteSecret, HandshakeComplete);
 
   /// <summary>One item of a TLS session's output, in the order the handshake produced it. Data
-  /// belongs to HandshakeData; Secret and CipherSuite to ReadSecret and WriteSecret. Pass by const
-  /// or var.</summary>
+  /// belongs to HandshakeData; Secret and CipherSuite to ReadSecret and WriteSecret. Pass by
+  /// const or var.</summary>
   TQuicTlsOutput = record
     Kind: TQuicTlsOutputKind;
     Level: TQuicEncryptionLevel;
@@ -69,8 +69,8 @@ type
     function RemainingMs(ANow: TQuicInstant): Int32;
   end;
 
-  /// <summary>What a peer certificate resolver receives; every array is a copy. Pass by const or
-  /// var.</summary>
+  /// <summary>What a peer certificate resolver receives; every array is a copy. Pass by const
+  /// or var.</summary>
   TQuicPeerVerdictContext = record
     /// <summary>True on a server verifying a client chain.</summary>
     VerifyingClient: Boolean;

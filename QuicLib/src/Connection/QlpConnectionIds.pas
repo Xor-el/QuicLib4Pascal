@@ -27,8 +27,8 @@ uses
 
 type
   /// <summary>
-  /// The connection IDs of one connection (RFC 9000 5.1): those it issued and still accepts, and
-  /// those the peer issued, of which one is in use. It holds what is to be sent as
+  /// The connection IDs of one connection (RFC 9000 5.1): those it issued and still accepts,
+  /// and those the peer issued, of which one is in use. It holds what is to be sent as
   /// NEW_CONNECTION_ID and RETIRE_CONNECTION_ID frames. Single-threaded.
   /// </summary>
   TConnectionIds = class sealed(TObject)
@@ -79,8 +79,8 @@ type
     function WasSeen(ASequence: UInt64): Boolean;
     function NextIssueIndex: Int32;
   public
-    /// <summary>AInitialCid is sequence 0 of this side; ALimit is the active_connection_id_limit
-    /// advertised.</summary>
+    /// <summary>AInitialCid is sequence 0 of this side; ALimit is the
+    /// active_connection_id_limit advertised.</summary>
     constructor Create(const AInitialCid: TBytes; ALimit: UInt64);
 
     /// <summary>Whether AData[AOffset .. AOffset + ALength) is a connection ID this side still

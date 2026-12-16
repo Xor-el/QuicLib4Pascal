@@ -220,8 +220,8 @@ type
     /// limit and a packet of the current path's size hold: 1156 at least
     /// (TQuicDatagramLimits.GuaranteedMaxSize), more where path MTU discovery found a larger
     /// size, and 1128 for a client in 0-RTT. It changes with the path; the DatagramSizeChanged
-    /// event says when, and a datagram that waits and no longer fits is dropped, as below. Never
-    /// waits, and does not raise.</summary>
+    /// event says when, and a datagram that waits and no longer fits is dropped, as below.
+    /// Never waits, and does not raise.</summary>
     function MaxDatagramSize: Int32;
     /// <summary>
     /// Takes a copy of the datagram for the I/O thread and returns without waiting. Queued;

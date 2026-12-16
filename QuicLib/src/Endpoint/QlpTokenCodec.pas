@@ -32,9 +32,9 @@ uses
 
 type
   /// <summary>
-  /// The default token codec: a 16-byte random nonce, then the fields under AES-256-GCM with a key
-  /// derived from the master key and that nonce, so that no key seals twice. The nonce is the
-  /// associated data, and for a NEW_TOKEN token the name the token log takes. Immutable and
+  /// The default token codec: a 16-byte random nonce, then the fields under AES-256-GCM with a
+  /// key derived from the master key and that nonce, so that no key seals twice. The nonce is
+  /// the associated data, and for a NEW_TOKEN token the name the token log takes. Immutable and
   /// thread-safe.
   /// </summary>
   TTokenCodec = class sealed(TInterfacedObject, ITokenCodec)

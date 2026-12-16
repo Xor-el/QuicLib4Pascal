@@ -37,9 +37,10 @@ uses
 
 type
   /// <summary>
-  /// The CUBIC transitions of RFC 9438, with datagrams of 1200 bytes: the window starts at 12000.
-  /// The expected numbers are worked by hand from the integer formulas, the time in units of
-  /// 1/1024 s: after a loss at 120000 bytes, K is the cube root of 75 * 2^30, which is 4318.
+  /// The CUBIC transitions of RFC 9438, with datagrams of 1200 bytes: the window starts at
+  /// 12000. The expected numbers are worked by hand from the integer formulas, the time in
+  /// units of 1/1024 s: after a loss at 120000 bytes, K is the cube root of 75 * 2^30, which is
+  /// 4318.
   /// </summary>
   TTestQuicCubic = class(TQuicLibTestCaseBase)
   strict private

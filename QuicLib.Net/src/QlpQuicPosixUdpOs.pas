@@ -265,11 +265,11 @@ type
     /// there (Linux, Android, NetBSD, OpenBSD and Oracle Solaris).</summary>
     class function ReceiveMessages: Int32; static;
     /// <summary>
-    /// Reads up to AWanted messages, message i into ASlotSize bytes of ABuffer at i * ASlotSize,
-    /// its source into AAddresses[i], its control data into AControls[i] and its sizes into
-    /// AReads[i]; ACount came, at most ReceiveMessages. ABuffer holds ASlotSize bytes for each
-    /// wanted message, and there are as many of the others. 0 with an ACount of at least 1, else
-    /// the error and an ACount of 0.
+    /// Reads up to AWanted messages, message i into ASlotSize bytes of ABuffer at i *
+    /// ASlotSize, its source into AAddresses[i], its control data into AControls[i] and its
+    /// sizes into AReads[i]; ACount came, at most ReceiveMessages. ABuffer holds ASlotSize
+    /// bytes for each wanted message, and there are as many of the others. 0 with an ACount of
+    /// at least 1, else the error and an ACount of 0.
     /// </summary>
     class function ReceiveBatch(AHandle: TQuicPosixUdpHandle; const ABuffer: TBytes;
       ASlotSize: Int32; const AAddresses, AControls: TArray<TBytes>; AWanted: Int32;

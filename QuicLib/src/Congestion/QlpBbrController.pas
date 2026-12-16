@@ -32,10 +32,10 @@ type
   /// round-trip time of the path from delivery rate samples, and paces at the rate the model
   /// allows with a window that bounds what is in flight. It needs pacing. A loss recovery it
   /// starts is never undone as spurious (draft 5.5.11), since none is declared so. An ECN
-  /// congestion signal, for which the draft defines no specific response (3.7), bounds the inflight
-  /// of the short-term model to Beta of the window, once per round trip and no lower than what
-  /// the last round trip delivered. Persistent congestion drops the window to what is in
-  /// flight and a datagram, MinPipeCwnd (4 datagrams) at the least, and no earlier window is
+  /// congestion signal, for which the draft defines no specific response (3.7), bounds the
+  /// inflight of the short-term model to Beta of the window, once per round trip and no lower
+  /// than what the last round trip delivered. Persistent congestion drops the window to what is
+  /// in flight and a datagram, MinPipeCwnd (4 datagrams) at the least, and no earlier window is
   /// restored (RFC 9002 7.6.2). Single-threaded.
   /// </summary>
   TBbrController = class sealed(TInterfacedObject, ICongestionController)

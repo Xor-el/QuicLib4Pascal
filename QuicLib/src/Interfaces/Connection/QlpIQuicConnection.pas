@@ -47,8 +47,8 @@ type
     function InitiateKeyUpdate(ANow: TQuicInstant): Boolean;
     /// <summary>
     /// A client's own settings to keep with the tickets it receives from now on, beside the
-    /// server's transport parameters, which 0-RTT on a later connection relies on; best called on
-    /// the ResumptionDataWanted event. Raises EQuicInvalidOperationException on a
+    /// server's transport parameters, which 0-RTT on a later connection relies on; best called
+    /// on the ResumptionDataWanted event. Raises EQuicInvalidOperationException on a
     /// server.
     /// </summary>
     procedure SetResumptionData(const AData: TBytes);

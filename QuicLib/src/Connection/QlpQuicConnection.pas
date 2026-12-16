@@ -108,8 +108,8 @@ type
   end;
 
   /// <summary>
-  /// One QUIC connection (RFC 9000, RFC 9001) without I/O, for a client or a server. It owns its
-  /// packet number spaces, TLS session, streams, recovery and congestion state. Hold it as
+  /// One QUIC connection (RFC 9000, RFC 9001) without I/O, for a client or a server. It owns
+  /// its packet number spaces, TLS session, streams, recovery and congestion state. Hold it as
   /// IQuicConnection, or as IQuicConnectionIo to pump it. Single-threaded; reads no clock.
   /// </summary>
   TQuicConnection = class sealed(TInterfacedObject, IQuicConnection, IQuicConnectionIo,
@@ -665,10 +665,10 @@ type
   public
     /// <summary>
     /// A client connection, whose ClientHello waits to be sent. ALocalCid is the connection ID
-    /// the endpoint routes to it. It starts in AVersion, with AToken, which may be empty, in its
-    /// Initial packets. Raises EQuicArgumentException for a nil argument, a connection ID above
-    /// 20 bytes or a version the endpoint does not speak. ALocal is the local address the host
-    /// names for the datagrams of the connection, of family None when it names none.
+    /// the endpoint routes to it. It starts in AVersion, with AToken, which may be empty, in
+    /// its Initial packets. Raises EQuicArgumentException for a nil argument, a connection ID
+    /// above 20 bytes or a version the endpoint does not speak. ALocal is the local address the
+    /// host names for the datagrams of the connection, of family None when it names none.
     /// </summary>
     constructor CreateClient(const AEndpointConfig: IQuicEndpointConfig;
       const APathMtu: TQuicPathMtuSettings; const AConfig: IQuicClientConfig;

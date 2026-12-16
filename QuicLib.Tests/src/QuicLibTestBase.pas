@@ -45,7 +45,8 @@ type
     /// all cover.</summary>
     procedure CheckEqualsUInt64(AExpected, AActual: UInt64; const AName: string); overload;
     procedure CheckEqualsUInt64(AExpected, AActual: UInt64); overload;
-    /// <summary>For counts and sizes of 64 bits, as CheckEqualsUInt64 is for wire values.</summary>
+    /// <summary>For counts and sizes of 64 bits, as CheckEqualsUInt64 is for wire
+    /// values.</summary>
     procedure CheckEqualsInt64(AExpected, AActual: Int64; const AName: string);
     /// <summary>Loads a "name=hex" vector file.</summary>
     function LoadVectorFields(const ARelativePath: string): TStringList;

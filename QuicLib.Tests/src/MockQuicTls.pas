@@ -82,12 +82,13 @@ type
   end;
 
   /// <summary>
-  /// Null TLS for state-machine tests: the handshake's shape without cryptography. Messages are a
-  /// type byte, a two-byte length and a body: ClientHello (the client's transport parameters),
-  /// ServerHello, EncryptedExtensions (the server's) and Finished, with a Certificate when the
-  /// server pads its flight. Secrets depend only on the level and the direction, so the two sides
-  /// agree. A ticket is the server's early-data context; a client that offers 0-RTT names it in
-  /// an EarlyOffer before its ClientHello, and a server that accepts says so in EarlyAccept.
+  /// Null TLS for state-machine tests: the handshake's shape without cryptography. Messages are
+  /// a type byte, a two-byte length and a body: ClientHello (the client's transport
+  /// parameters), ServerHello, EncryptedExtensions (the server's) and Finished, with a
+  /// Certificate when the server pads its flight. Secrets depend only on the level and the
+  /// direction, so the two sides agree. A ticket is the server's early-data context; a client
+  /// that offers 0-RTT names it in an EarlyOffer before its ClientHello, and a server that
+  /// accepts says so in EarlyAccept.
   /// </summary>
   TMockQuicTlsSessionBase = class abstract(TInterfacedObject, IQuicTlsSession,
     IQuicTlsPeerVerdict)

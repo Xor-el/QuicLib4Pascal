@@ -28,9 +28,9 @@ uses
 
 type
   /// <summary>
-  /// The stateless reset of an endpoint (RFC 9000 10.3): the token of a connection ID is derived
-  /// from it and the endpoint's key, so that the endpoint can give it back after losing the
-  /// connection. Single-threaded.
+  /// The stateless reset of an endpoint (RFC 9000 10.3): the token of a connection ID is
+  /// derived from it and the endpoint's key, so that the endpoint can give it back after losing
+  /// the connection. Single-threaded.
   /// </summary>
   TStatelessReset = class sealed(TObject)
   public const

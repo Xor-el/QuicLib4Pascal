@@ -41,19 +41,19 @@ type
 {$ENDIF}
 
   /// <summary>
-  /// The default IQuicDatagramSocket: a non-blocking UDP socket with don't-fragment set where the
-  /// system allows (RFC 9000 14), poll on POSIX and select on Windows, and a second loopback
-  /// socket that wakes the wait. It marks and reads the ECN codepoint of datagrams where the
-  /// system allows (Ecn capability: the receive option took), by the IPv4 control message for an
-  /// IPv4-mapped peer of an IPv6 socket; a system that refuses a marked send gets it unmarked,
-  /// never failing. An IPv6 socket on the wildcard address takes IPv4 peers too, as the options
-  /// say, where the system carries IPv4 on it; any other IPv6 socket is IPv6-only. A
-  /// program on Unix must have its thread support loaded first. Where the system segments a
-  /// send (SegmentLimit above 1) a run of datagrams goes in one call; when the system refuses
-  /// such a send and takes its first datagram alone, the datagrams go one by one, then and from
-  /// then on. TryReceiveBatch reads what the system joined (UDP GRO, URO) and, where there is
-  /// recvmmsg, several messages at once; joining starts with its first call, and from then on
-  /// TryReceive raises. Hold it as IQuicDatagramSocket.
+  /// The default IQuicDatagramSocket: a non-blocking UDP socket with don't-fragment set where
+  /// the system allows (RFC 9000 14), poll on POSIX and select on Windows, and a second
+  /// loopback socket that wakes the wait. It marks and reads the ECN codepoint of datagrams
+  /// where the system allows (Ecn capability: the receive option took), by the IPv4 control
+  /// message for an IPv4-mapped peer of an IPv6 socket; a system that refuses a marked send
+  /// gets it unmarked, never failing. An IPv6 socket on the wildcard address takes IPv4 peers
+  /// too, as the options say, where the system carries IPv4 on it; any other IPv6 socket is
+  /// IPv6-only. A program on Unix must have its thread support loaded first. Where the system
+  /// segments a send (SegmentLimit above 1) a run of datagrams goes in one call; when the
+  /// system refuses such a send and takes its first datagram alone, the datagrams go one by
+  /// one, then and from then on. TryReceiveBatch reads what the system joined (UDP GRO, URO)
+  /// and, where there is recvmmsg, several messages at once; joining starts with its first
+  /// call, and from then on TryReceive raises. Hold it as IQuicDatagramSocket.
   /// </summary>
   TQuicUdpSocket = class sealed(TInterfacedObject, IQuicDatagramSocket,
     IQuicSegmentedDatagramSocket, IQuicBatchReceiveDatagramSocket)

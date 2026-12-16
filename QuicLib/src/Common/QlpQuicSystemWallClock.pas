@@ -20,10 +20,10 @@ uses
   QlpQuicSystemTime;
 
 type
-  /// <summary>The system's UTC time: GetSystemTimeAsFileTime on Windows, CLOCK_REALTIME elsewhere.
-  /// Raises EQuicInvalidOperationException when the OS gives no usable reading: no source, a
-  /// failed read, any reading after 2038-01-19 where time_t is 32 bits (for example 32-bit Linux
-  /// and Android), or, on every platform, one before 1970. Stateless.</summary>
+  /// <summary>The system's UTC time: GetSystemTimeAsFileTime on Windows, CLOCK_REALTIME
+  /// elsewhere. Raises EQuicInvalidOperationException when the OS gives no usable reading: no
+  /// source, a failed read, any reading after 2038-01-19 where time_t is 32 bits (for example
+  /// 32-bit Linux and Android), or, on every platform, one before 1970. Stateless.</summary>
   TQuicSystemWallClock = class sealed(TInterfacedObject, IQuicWallClock)
   public
     function NowUnixMillis: UInt64;

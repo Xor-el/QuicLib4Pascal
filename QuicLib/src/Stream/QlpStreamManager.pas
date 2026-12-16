@@ -38,13 +38,13 @@ uses
 
 type
   /// <summary>
-  /// The streams of one connection (RFC 9000 2 to 4): their IDs and limits, states, flow control,
-  /// priorities and the frames they send. It takes the peer's frames and the application's calls
-  /// and gives frames, events and transport error codes. A call the application may not make
-  /// raises before anything changes; a call on a stream that is done does nothing. After
-  /// Terminate nothing new is accepted or sent, and what was received can still be taken:
-  /// Read, TryAccept and the events already due, but for StreamWritable and StreamsAvailable.
-  /// Single-threaded.
+  /// The streams of one connection (RFC 9000 2 to 4): their IDs and limits, states, flow
+  /// control, priorities and the frames they send. It takes the peer's frames and the
+  /// application's calls and gives frames, events and transport error codes. A call the
+  /// application may not make raises before anything changes; a call on a stream that is done
+  /// does nothing. After Terminate nothing new is accepted or sent, and what was received can
+  /// still be taken: Read, TryAccept and the events already due, but for StreamWritable and
+  /// StreamsAvailable. Single-threaded.
   /// </summary>
   TStreamManager = class sealed(TObject)
   public const

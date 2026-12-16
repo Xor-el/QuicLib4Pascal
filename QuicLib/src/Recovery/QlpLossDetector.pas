@@ -33,9 +33,10 @@ type
   /// <summary>
   /// Loss detection and probe timeouts for the packet number spaces of one connection (RFC 9002
   /// 5, 6, 7.6). It owns the sent packets, the loss state of each space and the round-trip
-  /// estimate. After sending, receiving an acknowledgment, a timeout, a discard or a change of a
-  /// condition, the caller calls SetTimer and re-reads the deadline. The packets a call resolved
-  /// are read with Acked and Removed until the next call. Single-threaded; reads no clock.
+  /// estimate. After sending, receiving an acknowledgment, a timeout, a discard or a change of
+  /// a condition, the caller calls SetTimer and re-reads the deadline. The packets a call
+  /// resolved are read with Acked and Removed until the next call. Single-threaded; reads no
+  /// clock.
   /// </summary>
   TLossDetector = class sealed(TObject)
   public const

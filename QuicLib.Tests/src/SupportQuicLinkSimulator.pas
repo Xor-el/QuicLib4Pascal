@@ -44,7 +44,8 @@ type
   TSupportQuicEcnMode = (
     /// <summary>The host reads no ECN field: every datagram is reported NotEct.</summary>
     Absent,
-    /// <summary>The field arrives as sent, with CePercent of the marked ones set to CE.</summary>
+    /// <summary>The field arrives as sent, with CePercent of the marked ones set to
+    /// CE.</summary>
     Pass,
     /// <summary>A router clears the field.</summary>
     Bleach,
@@ -105,11 +106,11 @@ type
     /// </summary>
     procedure SetBottleneck(ATowards: TQuicSide; ARateBytesPerSecond: UInt64;
       AQueueBytes: Int64);
-    /// <summary>Drops every datagram sent to ATowards of more than ABytes, as a path of a smaller
-    /// MTU does; 0 is no limit. May be changed while the link runs.</summary>
+    /// <summary>Drops every datagram sent to ATowards of more than ABytes, as a path of a
+    /// smaller MTU does; 0 is no limit. May be changed while the link runs.</summary>
     procedure SetMaxDatagramBytes(ATowards: TQuicSide; ABytes: Int32);
-    /// <summary>The datagrams sent to ATowards of more than ABytes, those dropped for their size
-    /// included.</summary>
+    /// <summary>The datagrams sent to ATowards of more than ABytes, those dropped for their
+    /// size included.</summary>
     function CountLargerThan(ATowards: TQuicSide; ABytes: Int32): Int32;
     /// <summary>The largest datagram sent to ATowards, 0 when none was.</summary>
     function LargestSent(ATowards: TQuicSide): Int32;
@@ -139,8 +140,8 @@ type
 
   /// <summary>
   /// The seeds of a test over a lossy link: from 1 upwards until the wanted number of runs
-  /// count, which is when the link lost something. A run that does not count has to pass all the
-  /// same.
+  /// count, which is when the link lost something. A run that does not count has to pass all
+  /// the same.
   /// </summary>
   TSupportQuicLossySeeds = record
   strict private

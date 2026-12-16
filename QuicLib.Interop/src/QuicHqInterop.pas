@@ -20,9 +20,9 @@ uses
 
 type
   /// <summary>
-  /// The file transfer protocol of the interop tests, HTTP/0.9 over one bidirectional stream per
-  /// file: the client sends "GET /path" and ends the stream, and the server sends the file and
-  /// ends it.
+  /// The file transfer protocol of the interop tests, HTTP/0.9 over one bidirectional stream
+  /// per file: the client sends "GET /path" and ends the stream, and the server sends the file
+  /// and ends it.
   /// </summary>
   THqInterop = class sealed(TObject)
   strict private

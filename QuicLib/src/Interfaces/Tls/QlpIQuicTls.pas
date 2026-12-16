@@ -22,8 +22,8 @@ uses
 type
   /// <summary>
   /// The handshake of one connection, without records: the host feeds the CRYPTO bytes of one
-  /// level and pulls the bytes to send, the secrets to install and the end of the handshake with
-  /// TryNextOutput, and notices with TryNextEvent. After a failure Failure says why.
+  /// level and pulls the bytes to send, the secrets to install and the end of the handshake
+  /// with TryNextOutput, and notices with TryNextEvent. After a failure Failure says why.
   /// Single-threaded.
   /// </summary>
   IQuicTlsSession = interface(IInterface)
@@ -55,8 +55,8 @@ type
     procedure Abort(const AReason: string);
   end;
 
-  /// <summary>The park for an out-of-band verdict on the peer certificate, reached with Supports.
-  /// The chain and staple are on IQuicTlsSession.</summary>
+  /// <summary>The park for an out-of-band verdict on the peer certificate, reached with
+  /// Supports. The chain and staple are on IQuicTlsSession.</summary>
   IQuicTlsPeerVerdict = interface(IInterface)
     ['{A527CDEF-50D3-441B-B603-6048CC8B1B40}']
     function Awaiting: Boolean;

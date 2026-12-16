@@ -38,8 +38,8 @@ type
     /// <see cref="TQuicSecureMemory.ConstantTimeAreEqual" />.</summary>
     class function AreEqual(const AA, AB: TBytes): Boolean; overload; static;
     /// <summary>Whether AData[AOffset .. AOffset + ALength) equals AOther; the span must lie
-    /// within AData. Variable-time; use only on public (non-secret) data. The constant-time twin
-    /// is <see cref="TQuicSecureMemory.ConstantTimeAreEqual" />.</summary>
+    /// within AData. Variable-time; use only on public (non-secret) data. The constant-time
+    /// twin is <see cref="TQuicSecureMemory.ConstantTimeAreEqual" />.</summary>
     class function AreEqual(const AData: TBytes; AOffset, ALength: Int32;
       const AOther: TBytes): Boolean; overload; static;
     /// <summary>Unsigned byte-wise lexicographic order: negative, zero or positive as AA sorts
@@ -52,8 +52,8 @@ type
     /// <summary>A fresh array holding every element of AA followed by AB.</summary>
     class function Concat<T>(const AA, AB: TArray<T>): TArray<T>; overload; static;
     /// <summary>A deep copy of an array of arrays: a new outer array whose every inner array is
-    /// itself copied, so the result shares no storage with A (unlike a shallow System.Copy, which
-    /// copies only the outer array and leaves the inner arrays aliased).</summary>
+    /// itself copied, so the result shares no storage with A (unlike a shallow System.Copy,
+    /// which copies only the outer array and leaves the inner arrays aliased).</summary>
     class function DeepCopy<T>(const A: TArray<TArray<T>>): TArray<TArray<T>>; static;
     /// <summary>Removes every element whose key equals AKey, compacting in place.</summary>
     class procedure RemoveKey<T, TKey>(var AItems: TArray<T>;

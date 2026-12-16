@@ -1750,7 +1750,8 @@ begin
   CheckTrue(Transfer(50000), 'a transfer');
   CheckEquals('unknown suspended,testing retest', Trail(TQuicSide.Client), 'client');
   CheckEquals('capable', Trail(TQuicSide.Server), 'server');
-  CheckEquals(0, Seen(TQuicSide.Client, 'failed') + Seen(TQuicSide.Server, 'failed'), 'nothing failed');
+  CheckEquals(0, Seen(TQuicSide.Client, 'failed') + Seen(TQuicSide.Server, 'failed'),
+    'nothing failed');
 end;
 
 procedure TTestQuicEcn.TestZeroRttIsMarkedLikeTheRest;

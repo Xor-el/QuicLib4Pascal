@@ -60,26 +60,27 @@ type
 
   /// <summary>
   /// What a request to probe, switch to or abandon a path (IQuicPaths) came to; Started when it
-  /// was taken. Each other value leaves the connection as it was. NotClient: only a client moves
-  /// (RFC 9000 9). HandshakeNotConfirmed: not before then (RFC 9000 9). MigrationDisabledByPeer:
-  /// the server sent disable_active_migration, and the connection has not moved to its preferred
-  /// address, which the parameter does not cover (RFC 9000 18.2). ServerAddressLeft: the path
-  /// goes to the address the connection left for the server's preferred one, which it sends to
-  /// no more (RFC 9000 9.6.1). PeerUsesZeroLengthCid: its traffic on two paths
-  /// could be linked (RFC 9000 9.5). LocalAddressUnknown: the current path has no local
-  /// address, neither given at Connect nor named by a datagram, so no other can be told from
-  /// it. NoConnectionId: the server has given no connection ID that is unused; its next
-  /// NEW_CONNECTION_ID gives one. TooManyPaths: four paths are held besides the current one and
-  /// the one the connection last left. AlreadyCurrent: the path is the current one, or the one
-  /// the connection returns to while the move away from it is not validated. UnknownPath: no
-  /// such path, which includes one given up.
+  /// was taken. Each other value leaves the connection as it was. NotClient: only a client
+  /// moves (RFC 9000 9). HandshakeNotConfirmed: not before then (RFC 9000 9).
+  /// MigrationDisabledByPeer: the server sent disable_active_migration, and the connection has
+  /// not moved to its preferred address, which the parameter does not cover (RFC 9000 18.2).
+  /// ServerAddressLeft: the path goes to the address the connection left for the server's
+  /// preferred one, which it sends to no more (RFC 9000 9.6.1). PeerUsesZeroLengthCid: its
+  /// traffic on two paths could be linked (RFC 9000 9.5). LocalAddressUnknown: the current path
+  /// has no local address, neither given at Connect nor named by a datagram, so no other can be
+  /// told from it. NoConnectionId: the server has given no connection ID that is unused; its
+  /// next NEW_CONNECTION_ID gives one. TooManyPaths: four paths are held besides the current
+  /// one and the one the connection last left. AlreadyCurrent: the path is the current one, or
+  /// the one the connection returns to while the move away from it is not validated.
+  /// UnknownPath: no such path, which includes one given up.
   /// </summary>
   TQuicPathRequestResult = (Started, AlreadyCurrent, NotClient, HandshakeNotConfirmed,
     MigrationDisabledByPeer, PeerUsesZeroLengthCid, LocalAddressUnknown, NoConnectionId,
     TooManyPaths, UnknownPath, Closed, ServerAddressLeft);
 
-  /// <summary>Where a path stands: Current is the one data goes on, validated or not; Validated,
-  /// another the peer was shown to receive on; Probing, another that is not.</summary>
+  /// <summary>Where a path stands: Current is the one data goes on, validated or not;
+  /// Validated, another the peer was shown to receive on; Probing, another that is
+  /// not.</summary>
   TQuicPathPhase = (Probing, Validated, Current);
 
   /// <summary>One path of a connection (RFC 9000 9). Pass by const or var.</summary>
@@ -104,8 +105,8 @@ type
     StreamId: TQuicStreamId;
     Direction: TQuicStreamDirection;
     ErrorCode: UInt64;
-    /// <summary>PathValidated, PathValidationFailed, PathSwitched and PeerMigrated: the path and
-    /// its addresses. PeerMigrated is a server's, when it follows its client to the path.
+    /// <summary>PathValidated, PathValidationFailed, PathSwitched and PeerMigrated: the path
+    /// and its addresses. PeerMigrated is a server's, when it follows its client to the path.
     /// PathSwitched: data goes on the path from now on otherwise, after a client's
     /// IQuicPaths.Switch, and on either side when the connection returns to a path because the
     /// one moved to failed to validate (it follows the PathValidationFailed of that one). 0 for
@@ -119,7 +120,8 @@ type
 
   TQuicDatagramSendResult = (Queued, NotSupportedByPeer, TooLarge, QueueFull, Closed);
 
-  /// <summary>What an application may rely on about the size of the datagrams of RFC 9221.</summary>
+  /// <summary>What an application may rely on about the size of the datagrams of RFC
+  /// 9221.</summary>
   TQuicDatagramLimits = record
   public const
     /// <summary>The largest datagram payload that fits a 1-RTT packet on any path: the one of
@@ -187,7 +189,8 @@ type
     SmoothedRtt, MinRtt: TQuicDuration;
     CongestionWindow, BytesInFlight: Int64;
     /// <summary>The largest UDP payload sent on the current path: 1200 until path MTU discovery
-    /// finds a larger one (RFC 9000 14.3), and again after a path that carries no more.</summary>
+    /// finds a larger one (RFC 9000 14.3), and again after a path that carries no
+    /// more.</summary>
     MaxUdpPayloadSize: Int32;
     Stats: TQuicConnectionStats;
   end;

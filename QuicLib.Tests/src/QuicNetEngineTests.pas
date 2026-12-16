@@ -50,9 +50,9 @@ uses
 
 type
   /// <summary>
-  /// The engine of a client or server with no thread: two engines over joined memory sockets and
-  /// a manual clock, which the test pumps one pass at a time. Nothing waits and no real time is
-  /// read, so each case says exactly what a pass did.
+  /// The engine of a client or server with no thread: two engines over joined memory sockets
+  /// and a manual clock, which the test pumps one pass at a time. Nothing waits and no real
+  /// time is read, so each case says exactly what a pass did.
   /// </summary>
   TTestQuicNetEngine = class(TQuicLibTestCaseBase)
   strict private

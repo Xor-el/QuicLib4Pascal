@@ -21,8 +21,8 @@ uses
 
 type
   /// <summary>
-  /// The congestion control policy of one path. Loss detection stays outside: the policy is told
-  /// what happened and answers with a window and a rate. Single-threaded.
+  /// The congestion control policy of one path. Loss detection stays outside: the policy is
+  /// told what happened and answers with a window and a rate. Single-threaded.
   /// </summary>
   ICongestionController = interface(IInterface)
     ['{D814FA36-34D3-4BAC-A9E8-ED3DC2F45D85}']

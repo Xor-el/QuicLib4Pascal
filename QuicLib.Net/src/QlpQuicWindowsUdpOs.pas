@@ -112,8 +112,9 @@ type
     /// <summary>Whether the socket has don't-fragment set, read back from the system.</summary>
     class function IsDontFragment(AHandle: TQuicWindowsUdpHandle;
       AFamily: TQuicAddressFamily): Boolean; static;
-    /// <summary>Whether the socket ignores the path MTU the system has learned (IP_PMTUDISC_PROBE),
-    /// read back from the system; False where the system does not have the option.</summary>
+    /// <summary>Whether the socket ignores the path MTU the system has learned
+    /// (IP_PMTUDISC_PROBE), read back from the system; False where the system does not have the
+    /// option.</summary>
     class function IsPmtuProbe(AHandle: TQuicWindowsUdpHandle;
       AFamily: TQuicAddressFamily): Boolean; static;
     /// <summary>Whether this system has a don't-fragment option for AFamily.</summary>

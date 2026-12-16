@@ -23,8 +23,9 @@ uses
 
 type
   /// <summary>
-  /// The bounds-checked big-endian writer over a span of a caller-owned array. A write that does
-  /// not fit returns False and writes nothing. Pass it by var; a value copy forks the cursor.
+  /// The bounds-checked big-endian writer over a span of a caller-owned array. A write that
+  /// does not fit returns False and writes nothing. Pass it by var; a value copy forks the
+  /// cursor.
   /// </summary>
   TQuicWriter = record
   strict private

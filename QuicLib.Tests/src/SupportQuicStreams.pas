@@ -65,7 +65,8 @@ type
     function Manager(ASide: TQuicSide): TStreamManager;
     /// <summary>Every frame ASide has to send, at most ARoom bytes each.</summary>
     function Take(ASide: TQuicSide; ARoom: Int32 = 1100): TArray<TSupportQuicStreamFrame>;
-    /// <summary>Hands the frame sent by AFrom to its peer; returns the peer's verdict.</summary>
+    /// <summary>Hands the frame sent by AFrom to its peer; returns the peer's
+    /// verdict.</summary>
     function Deliver(AFrom: TQuicSide; const AFrame: TSupportQuicStreamFrame): UInt64;
     /// <summary>Delivers and acknowledges until neither side has anything to send. Raises on a
     /// verdict other than NoError.</summary>

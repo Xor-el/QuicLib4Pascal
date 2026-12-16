@@ -54,8 +54,8 @@ type
     /// <summary>The datagrams one segmented send takes at most, whatever the socket
     /// allows.</summary>
     MaxSegments = 32;
-    /// <summary>The most bytes one segmented send takes: what a system can cut, less room for the
-    /// headers.</summary>
+    /// <summary>The most bytes one segmented send takes: what a system can cut, less room for
+    /// the headers.</summary>
     MaxSegmentedBytes = 65000;
   strict private
   const

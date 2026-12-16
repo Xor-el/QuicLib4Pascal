@@ -398,8 +398,8 @@ type
     procedure TestTheVerdictCountsAreReadFromManyThreads;
   end;
 
-  /// <summary>The datagrams of a connection over memory sockets, with the I/O threads of a client
-  /// and a server: the bounds, the waits and the end of a connection.</summary>
+  /// <summary>The datagrams of a connection over memory sockets, with the I/O threads of a
+  /// client and a server: the bounds, the waits and the end of a connection.</summary>
   TTestQuicNetDatagrams = class(TQuicNetLayerTestCaseBase)
   strict private
   const

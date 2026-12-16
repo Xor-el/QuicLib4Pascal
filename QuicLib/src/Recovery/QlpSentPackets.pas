@@ -50,8 +50,8 @@ type
     /// <summary>A path MTU probe (RFC 9000 14.4): its loss says the size did not pass, not that
     /// the network is congested.</summary>
     MtuProbe: Boolean;
-    /// <summary>0, or the mark of a packet sent with the ECT(0) codepoint (RFC 9000 13.4): marks
-    /// are numbered in the order the packets went, over all paths.</summary>
+    /// <summary>0, or the mark of a packet sent with the ECT(0) codepoint (RFC 9000 13.4):
+    /// marks are numbered in the order the packets went, over all paths.</summary>
     EcnMark: UInt64;
     /// <summary>What the delivery rate estimator stamps on a packet in flight when it is sent
     /// (draft-ietf-ccwg-bbr 4.1.2.1.2): the bytes delivered over the connection's life

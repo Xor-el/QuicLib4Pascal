@@ -19,7 +19,8 @@ uses
   QlpQuicCryptoTypes;
 
 type
-  /// <summary>TLS 1.3 cipher suite codepoints. An open registry: constants, not an enum.</summary>
+  /// <summary>TLS 1.3 cipher suite codepoints. An open registry: constants, not an
+  /// enum.</summary>
   TCipherSuiteCodes = class sealed(TObject)
   public const
     Aes128GcmSha256 = UInt16($1301);

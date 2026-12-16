@@ -34,8 +34,8 @@ type
     FReason: TBytes;
     FReceived, FThreshold: UInt64;
   public
-    /// <summary>An application close with its code and reason, or a transport close, whose reason
-    /// is not sent.</summary>
+    /// <summary>An application close with its code and reason, or a transport close, whose
+    /// reason is not sent.</summary>
     procedure Start(AApplication: Boolean; ACode, AFrameType: UInt64; const AReason: TBytes);
     /// <summary>Sends the close once and answers nothing further.</summary>
     procedure Silence;

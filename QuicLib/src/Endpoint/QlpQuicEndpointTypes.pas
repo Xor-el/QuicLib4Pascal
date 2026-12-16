@@ -42,12 +42,13 @@ type
     class function Default: TQuicIncomingBufferLimits; static;
   end;
 
-  /// <summary>Path MTU discovery (RFC 9000 14.3, RFC 8899): whether it runs, and the largest UDP
-  /// payload it probes for on a path of each IP family. The default is an Ethernet link. Pass by
-  /// const or var.</summary>
+  /// <summary>Path MTU discovery (RFC 9000 14.3, RFC 8899): whether it runs, and the largest
+  /// UDP payload it probes for on a path of each IP family. The default is an Ethernet link.
+  /// Pass by const or var.</summary>
   TQuicPathMtuSettings = record
   public const
-    /// <summary>The least UDP payload a path carries (RFC 9000 14): the lowest ceiling.</summary>
+    /// <summary>The least UDP payload a path carries (RFC 9000 14): the lowest
+    /// ceiling.</summary>
     MinPayload = 1200;
     /// <summary>The most a UDP payload holds (RFC 9000 18.2): the highest ceiling.</summary>
     MaxPayload = 65527;
@@ -57,21 +58,22 @@ type
     EthernetIpv6Payload = 1452;
   public
   var
-    /// <summary>Whether larger datagrams are probed for once the handshake is confirmed.</summary>
+    /// <summary>Whether larger datagrams are probed for once the handshake is
+    /// confirmed.</summary>
     Enabled: Boolean;
-    /// <summary>The largest UDP payload probed on an IPv4 path, an IPv4-mapped peer included, and
-    /// on an IPv6 path; MinPayload to MaxPayload. The peer's max_udp_payload_size can lower
+    /// <summary>The largest UDP payload probed on an IPv4 path, an IPv4-mapped peer included,
+    /// and on an IPv6 path; MinPayload to MaxPayload. The peer's max_udp_payload_size can lower
     /// either.</summary>
     MaxPayloadIpv4, MaxPayloadIpv6: Int32;
-    /// <summary>The payload probed for on a path to ARemote: the IPv4 one for an IPv4 address and
-    /// an IPv4-mapped IPv6 address, the IPv6 one otherwise.</summary>
+    /// <summary>The payload probed for on a path to ARemote: the IPv4 one for an IPv4 address
+    /// and an IPv4-mapped IPv6 address, the IPv6 one otherwise.</summary>
     function MaxPayloadFor(const ARemote: TQuicAddress): Int32;
     /// <summary>Enabled, with the payloads of an Ethernet link.</summary>
     class function Default: TQuicPathMtuSettings; static;
   end;
 
-  /// <summary>A datagram routed to a connection, which decrypts it in place and keeps nothing of
-  /// the array after the call. Pass by const or var.</summary>
+  /// <summary>A datagram routed to a connection, which decrypts it in place and keeps nothing
+  /// of the array after the call. Pass by const or var.</summary>
   TQuicConnectionDatagram = record
     /// <summary>The host's array, not copied.</summary>
     Data: TBytes;

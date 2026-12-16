@@ -70,8 +70,8 @@ type
     Released: Boolean;
     /// <summary>Makes its state.</summary>
     constructor Create;
-    /// <summary>Frees its requests, none of which has a caller by then, and its state, unless it
-    /// was handed over.</summary>
+    /// <summary>Frees its requests, none of which has a caller by then, and its state, unless
+    /// it was handed over.</summary>
     destructor Destroy; override;
     // frees every request on Writes
     procedure FreeWrites;
@@ -137,8 +137,8 @@ type
     /// <summary>Makes its state, whose queue of received datagrams holds ADatagramLimit charged
     /// bytes.</summary>
     constructor Create(ADatagramLimit: Int64);
-    /// <summary>Frees its streams, the requests left in its slots and its list of datagrams, none
-    /// of which has a caller by then, and its state.</summary>
+    /// <summary>Frees its streams, the requests left in its slots and its list of datagrams,
+    /// none of which has a caller by then, and its state.</summary>
     destructor Destroy; override;
   end;
 

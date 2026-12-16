@@ -20,8 +20,8 @@ uses
 
 type
   /// <summary>
-  /// The flow control credit of one stream or of the connection, in both directions (RFC 9000 4).
-  /// Pass by var.
+  /// The flow control credit of one stream or of the connection, in both directions (RFC 9000
+  /// 4). Pass by var.
   /// </summary>
   TFlowControl = record
   strict private
@@ -45,7 +45,8 @@ type
     function WantsUpdate(AUsed: UInt64): Boolean; overload;
     /// <summary>The bytes that may still be sent.</summary>
     function Available: UInt64;
-    /// <summary>Takes a limit from the peer; one that does not raise it has no effect.</summary>
+    /// <summary>Takes a limit from the peer; one that does not raise it has no
+    /// effect.</summary>
     function RaiseLimit(ALimit: UInt64): Boolean;
     /// <summary>True once for each limit that blocks.</summary>
     function MarkBlocked: Boolean;

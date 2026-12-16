@@ -70,7 +70,8 @@ uses
 type
   /// <summary>The sizes and times of the network suites, which run in real time, one set for
   /// every host: a bound that is only an upper limit costs nothing when the condition is met
-  /// early, and a time the suite sits through outlasts its timers on the slowest host.</summary>
+  /// early, and a time the suite sits through outlasts its timers on the slowest
+  /// host.</summary>
   TSupportQuicNetScale = class sealed(TObject)
   public
   const
@@ -92,8 +93,8 @@ type
     Ecn: TQuicEcn;
   end;
 
-  /// <summary>What arrives at one memory socket; its peers hold it too, so that no socket has to
-  /// outlive another.</summary>
+  /// <summary>What arrives at one memory socket; its peers hold it too, so that no socket has
+  /// to outlive another.</summary>
   ISupportQuicMemoryInbox = interface(IInterface)
     ['{6B1F6C0E-3D55-4F0B-9B7A-0E2D8A4C91B3}']
     /// <summary>Adds a datagram that arrived with the codepoint AEcn and ends a WaitFor in
@@ -125,8 +126,8 @@ type
     procedure WaitFor(ATimeoutMs: Cardinal);
   end;
 
-  /// <summary>A count that a test and an object it watches share, so that either may outlive the
-  /// other and any thread may count.</summary>
+  /// <summary>A count that a test and an object it watches share, so that either may outlive
+  /// the other and any thread may count.</summary>
   ISupportQuicCounter = interface(IInterface)
     ['{F0055BDA-72AE-4E7F-9822-635C4AD359BC}']
     procedure Increment;
@@ -150,19 +151,19 @@ type
   end;
 
   /// <summary>
-  /// A datagram socket in memory, joined to its peers: with one, every datagram goes there, else
-  /// to the peer of the destination address. Writability is a flag: while it is clear TrySend
-  /// says WouldBlock, and a Wait that asks for writability returns once a test sets it. It counts
-  /// the sends and those waits, the closes and the calls after one, and records the threads that
-  /// received and closed. A test may make TryReceive, Close or Wake raise, have what is sent lost,
-  /// and hold the thread that waits. SetWritable and Wake may come from another thread. With
-  /// SetEcn it has the Ecn capability: what is sent reaches the peer with its codepoint, and a
-  /// datagram is read with the codepoint it came with; Deliver can inject one. Without it every
-  /// datagram arrives NotEct, as through a socket that cannot mark, though SentEcn still tells
-  /// the codepoint TrySend was given. Its segment limit is 1 until SetSegmentLimit; a
-  /// TrySendSegments it takes sends each datagram as TrySend does, one it has no room for sends
-  /// none, and CallSegments tells what each send call carried, SegmentedCalls how many were
-  /// TrySendSegments.
+  /// A datagram socket in memory, joined to its peers: with one, every datagram goes there,
+  /// else to the peer of the destination address. Writability is a flag: while it is clear
+  /// TrySend says WouldBlock, and a Wait that asks for writability returns once a test sets it.
+  /// It counts the sends and those waits, the closes and the calls after one, and records the
+  /// threads that received and closed. A test may make TryReceive, Close or Wake raise, have
+  /// what is sent lost, and hold the thread that waits. SetWritable and Wake may come from
+  /// another thread. With SetEcn it has the Ecn capability: what is sent reaches the peer with
+  /// its codepoint, and a datagram is read with the codepoint it came with; Deliver can inject
+  /// one. Without it every datagram arrives NotEct, as through a socket that cannot mark,
+  /// though SentEcn still tells the codepoint TrySend was given. Its segment limit is 1 until
+  /// SetSegmentLimit; a TrySendSegments it takes sends each datagram as TrySend does, one it
+  /// has no room for sends none, and CallSegments tells what each send call carried,
+  /// SegmentedCalls how many were TrySendSegments.
   /// </summary>
   TSupportQuicMemorySocket = class(TInterfacedObject, IQuicDatagramSocket,
     IQuicSegmentedDatagramSocket)
@@ -227,7 +228,8 @@ type
     function Calls: Int32;
     /// <summary>The datagrams the AIndex-th of those calls carried.</summary>
     function CallSegments(AIndex: Int32): Int32;
-    /// <summary>How many of those calls were TrySendSegments, one-datagram ones included.</summary>
+    /// <summary>How many of those calls were TrySendSegments, one-datagram ones
+    /// included.</summary>
     function SegmentedCalls: Int32;
     procedure SetWritable(AValue: Boolean);
     /// <summary>Makes the socket writable inside the next Wait that asks for writability, and
@@ -292,7 +294,8 @@ type
     procedure FailReceive;
     /// <summary>Makes Close raise, after it is counted.</summary>
     procedure FailClose;
-    /// <summary>Makes Wake raise, after it is counted, and wake nothing, while AValue.</summary>
+    /// <summary>Makes Wake raise, after it is counted, and wake nothing, while
+    /// AValue.</summary>
     procedure FailWake(AValue: Boolean);
     /// <summary>A method Close calls, on the thread that closes, once the close is counted and
     /// before it returns or raises.</summary>
@@ -337,8 +340,8 @@ type
   end;
 
   /// <summary>
-  /// Passes every call to a socket and is only an IQuicDatagramSocket, as a custom socket is that
-  /// does not segment a send.
+  /// Passes every call to a socket and is only an IQuicDatagramSocket, as a custom socket is
+  /// that does not segment a send.
   /// </summary>
   TSupportQuicPlainSocket = class(TInterfacedObject, IQuicDatagramSocket)
   strict private
@@ -432,8 +435,8 @@ type
   end;
 
   /// <summary>A monotonic clock of the system which, while armed, raises on every thread but
-  /// the one that called it first: for an owner, its I/O thread, so that only its verdict threads
-  /// meet the fault.</summary>
+  /// the one that called it first: for an owner, its I/O thread, so that only its verdict
+  /// threads meet the fault.</summary>
   TSupportQuicRaisingClock = class(TInterfacedObject, IQuicMonotonicClock)
   strict private
   var
@@ -456,8 +459,8 @@ type
 
   /// <summary>
   /// A verdict resolver a test scripts call by call, by the order the calls come in: without a
-  /// word every call accepts at once. A call may be held until the test releases it, may reject,
-  /// raise or ask another resolver, and may run a method of the test before it answers.
+  /// word every call accepts at once. A call may be held until the test releases it, may
+  /// reject, raise or ask another resolver, and may run a method of the test before it answers.
   /// </summary>
   TSupportQuicResolver = class(TInterfacedObject, IQuicPeerVerdictResolver)
   public
@@ -746,8 +749,8 @@ type
     class procedure ServerWithAlpn(const AAlpn: TArray<string>;
       out AEndpoint: IQuicEndpointConfig; out AConfig: IQuicServerConfig); static;
     /// <summary>A transport that advertises AFrame as max_datagram_frame_size, holds
-    /// ASendBuffer charged bytes of datagrams to send, the default when 0, and does not pace, so
-    /// that the early packets of a connection leave together.</summary>
+    /// ASendBuffer charged bytes of datagrams to send, the default when 0, and does not pace,
+    /// so that the early packets of a connection leave together.</summary>
     class function DatagramTransport(AFrame: UInt64; ASendBuffer: Int32): IQuicTransportConfig;
       static;
     /// <summary>A client that parks on the server certificate.</summary>

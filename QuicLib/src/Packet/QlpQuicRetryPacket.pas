@@ -25,8 +25,8 @@ uses
 
 type
   /// <summary>
-  /// A Retry packet (RFC 9000 17.2.5) as TryParse read it. The integrity tag is not checked here.
-  /// Offsets index the array that was parsed. Pass by const or var.
+  /// A Retry packet (RFC 9000 17.2.5) as TryParse read it. The integrity tag is not checked
+  /// here. Offsets index the array that was parsed. Pass by const or var.
   /// </summary>
   TQuicRetryPacket = record
   strict private
@@ -42,8 +42,8 @@ type
     /// discarded, among them one whose token is empty (RFC 9000 17.2.5.2).</summary>
     class function TryParse(const AData: TBytes; AOffset, ALength: Int32;
       out APacket: TQuicRetryPacket): Boolean; static;
-    /// <summary>Writes the packet up to, not including, the integrity tag. ARandomByte fills the
-    /// unused bits of the first byte. False when it does not fit.</summary>
+    /// <summary>Writes the packet up to, not including, the integrity tag. ARandomByte fills
+    /// the unused bits of the first byte. False when it does not fit.</summary>
     class function TryWriteWithoutTag(var AWriter: TQuicWriter; AVersion: UInt32;
       ARandomByte: Byte; const ADcid, AScid, AToken: TBytes): Boolean; static;
 

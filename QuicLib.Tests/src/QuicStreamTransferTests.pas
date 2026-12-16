@@ -59,8 +59,8 @@ type
   TSupportQuicClose = (ByPeer, Local, Idle);
 
   /// <summary>
-  /// Streams over two connections on a simulated link: what is written arrives whole and in order,
-  /// checked by length and checksum, under loss, reordering and duplication.
+  /// Streams over two connections on a simulated link: what is written arrives whole and in
+  /// order, checked by length and checksum, under loss, reordering and duplication.
   /// </summary>
   TTestQuicStreamTransfer = class(TQuicLibTestCaseBase)
   strict private

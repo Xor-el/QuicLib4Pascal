@@ -32,8 +32,8 @@ uses
   QlpArrayUtilities;
 
 type
-  /// <summary>The preferred_address value (RFC 9000 18.2). An all-zero address and port means no
-  /// address of that family. Pass by const or var.</summary>
+  /// <summary>The preferred_address value (RFC 9000 18.2). An all-zero address and port means
+  /// no address of that family. Pass by const or var.</summary>
   TQuicPreferredAddress = record
     Ipv4, Ipv6: TQuicAddress;
     ConnectionId: TBytes;
@@ -41,8 +41,8 @@ type
   end;
 
   /// <summary>
-  /// The transport parameters of one endpoint (RFC 9000 18). A parameter is present when its Has
-  /// field is set; an absent one holds its default. Pass by const or var.
+  /// The transport parameters of one endpoint (RFC 9000 18). A parameter is present when its
+  /// Has field is set; an absent one holds its default. Pass by const or var.
   /// </summary>
   TQuicTransportParameters = record
   strict private

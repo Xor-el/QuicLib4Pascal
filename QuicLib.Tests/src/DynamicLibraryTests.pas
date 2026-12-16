@@ -31,7 +31,8 @@ uses
 
 type
   /// <summary>Runtime resolution of libraries and their symbols, as every system has it. A
-  /// per-system suite supplies the library and symbol names. Never registered on its own.</summary>
+  /// per-system suite supplies the library and symbol names. Never registered on its
+  /// own.</summary>
   TDynamicLibraryTestBase = class abstract(TQuicLibTestCaseBase)
   strict protected
     // ---- per-system hooks ----

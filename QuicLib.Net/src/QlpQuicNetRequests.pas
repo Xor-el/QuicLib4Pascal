@@ -41,12 +41,12 @@ type
   TQuicNetRequestState = (Pending, Running, Done, Abandoned);
 
   /// <summary>
-  /// One request of an application thread to the I/O thread, with its arguments, its results and
-  /// the event its caller waits on, none for a request nobody waits for. The state is under
-  /// the owner lock; the arguments are set before it is posted, and the results are read once it
-  /// is Done or Abandoned. It belongs to its maker until it is posted and to the I/O thread from
-  /// then on; a waited one that is Done belongs to its caller again, who may use the request
-  /// of a read once more for the same stream.
+  /// One request of an application thread to the I/O thread, with its arguments, its results
+  /// and the event its caller waits on, none for a request nobody waits for. The state is under
+  /// the owner lock; the arguments are set before it is posted, and the results are read once
+  /// it is Done or Abandoned. It belongs to its maker until it is posted and to the I/O thread
+  /// from then on; a waited one that is Done belongs to its caller again, who may use the
+  /// request of a read once more for the same stream.
   /// </summary>
   TQuicNetRequest = class sealed(TObject)
   public
@@ -204,8 +204,8 @@ type
     procedure Leave;
     /// <summary>A serial for a new connection; the caller holds the lock.</summary>
     function NewSerial: UInt64;
-    /// <summary>Appends a request, which the I/O thread then owns, and wakes the I/O thread when
-    /// there was none; the caller holds the lock and has seen that Closing is False. Never
+    /// <summary>Appends a request, which the I/O thread then owns, and wakes the I/O thread
+    /// when there was none; the caller holds the lock and has seen that Closing is False. Never
     /// raises: a set that cannot be woken leaves the request to the next wake of the
     /// loop, at most TQuicEventLoop.MaxWait later.</summary>
     procedure Post(ARequest: TQuicNetRequest);

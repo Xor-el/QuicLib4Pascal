@@ -22,9 +22,9 @@ uses
 
 type
   /// <summary>
-  /// Counts the allocation calls (GetMem, AllocMem, ReallocMem) the measuring thread makes between
-  /// Start and Stop, through a chaining memory manager installed for that span only. Allocations
-  /// that bypass the Pascal memory manager are not seen.
+  /// Counts the allocation calls (GetMem, AllocMem, ReallocMem) the measuring thread makes
+  /// between Start and Stop, through a chaining memory manager installed for that span only.
+  /// Allocations that bypass the Pascal memory manager are not seen.
   /// </summary>
   TSupportQuicAllocationCounter = class sealed(TObject)
   strict private
@@ -44,7 +44,8 @@ type
 {$ENDIF FPC}
   public
     class procedure Start; static;
-    /// <summary>Restores the previous manager and returns the number of calls counted.</summary>
+    /// <summary>Restores the previous manager and returns the number of calls
+    /// counted.</summary>
     class function Stop: Int64; static;
   end;
 

@@ -26,8 +26,8 @@ type
   /// <summary>
   /// A token log of two periods, each as long as a token lives, by the period in which a token
   /// expires. A period holds the nonces exactly, by 64 bits of each, until that would take too
-  /// much memory, and then in a Bloom filter, which can only refuse more: a token is never taken
-  /// twice, and rarely a fresh one is refused. Single-threaded.
+  /// much memory, and then in a Bloom filter, which can only refuse more: a token is never
+  /// taken twice, and rarely a fresh one is refused. Single-threaded.
   /// </summary>
   TTokenLog = class sealed(TInterfacedObject, ITokenLog)
   public const

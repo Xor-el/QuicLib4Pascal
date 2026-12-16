@@ -51,7 +51,8 @@ uses
 type
   TQuicSideSet = set of TQuicSide;
 
-  /// <summary>One path validation: challenges, retries and the deadline (RFC 9000 8.2).</summary>
+  /// <summary>One path validation: challenges, retries and the deadline (RFC 9000
+  /// 8.2).</summary>
   TTestQuicPathValidator = class(TQuicLibTestCaseBase)
   strict private
   var
@@ -181,7 +182,8 @@ type
     procedure TestBytesInFlightAreTheCurrentGenerationUnderRandomRebinds;
   end;
 
-  /// <summary>A PATH_CHALLENGE and its PATH_RESPONSE over a connection (RFC 9000 8.2).</summary>
+  /// <summary>A PATH_CHALLENGE and its PATH_RESPONSE over a connection (RFC 9000
+  /// 8.2).</summary>
   TTestQuicPathResponses = class(TQuicLibTestCaseBase)
   strict private
   var

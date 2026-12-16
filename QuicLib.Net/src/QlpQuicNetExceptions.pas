@@ -33,8 +33,8 @@ type
   /// <summary>A stream carried more than ReadToEnd was told to take.</summary>
   EQuicNetStreamTooLong = class(EQuicNetException);
 
-  /// <summary>The write timeout left bytes untaken; the stream is intact and holds those it took
-  /// into its send buffer, as many as BytesWritten says.</summary>
+  /// <summary>The write timeout left bytes untaken; the stream is intact and holds those it
+  /// took into its send buffer, as many as BytesWritten says.</summary>
   EQuicNetWriteTimeout = class(EQuicNetException)
   strict private
   var

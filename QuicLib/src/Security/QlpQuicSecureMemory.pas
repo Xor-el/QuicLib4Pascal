@@ -22,7 +22,8 @@ type
   /// <summary>Zeroization and constant-time comparison for secrets, tags and tokens.</summary>
   TQuicSecureMemory = class sealed(TObject)
   public
-    /// <summary>Zeroizes ALen bytes at APtr; a no-op for nil or a non-positive length.</summary>
+    /// <summary>Zeroizes ALen bytes at APtr; a no-op for nil or a non-positive
+    /// length.</summary>
     class procedure Wipe(APtr: Pointer; ALen: NativeInt); static;
     /// <summary>Zeroizes then clears an array.</summary>
     class procedure WipeBytes(var AData: TBytes); static;

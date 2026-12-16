@@ -37,10 +37,10 @@ type
     function SealNewToken(const ARandom: IQuicRandom; const ARemote: TQuicAddress;
       ANegotiatedVersion: UInt32; ANowUnixMillis: UInt64): TBytes;
     /// <summary>
-    /// Opens a token found in an Initial of APacketVersion from ARemote. AContents is defined only
-    /// for Valid. A token that does not authenticate, and a NewToken one whose address, lifetime
-    /// or version does not fit, is Unvalidated; an authentic Retry token that does not fit is
-    /// InvalidRetry.
+    /// Opens a token found in an Initial of APacketVersion from ARemote. AContents is defined
+    /// only for Valid. A token that does not authenticate, and a NewToken one whose address,
+    /// lifetime or version does not fit, is Unvalidated; an authentic Retry token that does not
+    /// fit is InvalidRetry.
     /// </summary>
     function Open(const AToken: TBytes; ANowUnixMillis: UInt64; const ARemote: TQuicAddress;
       APacketVersion: UInt32; ARetryLifetimeMs, ANewTokenLifetimeMs: UInt64;

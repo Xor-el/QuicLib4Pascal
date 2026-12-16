@@ -28,8 +28,8 @@ type
   TQuicHeaderForm = (Long, Short);
 
   /// <summary>
-  /// The cleartext part of one packet header (RFC 8999 5, RFC 9000 17.2 and 17.3, RFC 9369 3.2),
-  /// as TryParse read it. Offsets index the array that was parsed. Pass by const or var.
+  /// The cleartext part of one packet header (RFC 8999 5, RFC 9000 17.2 and 17.3, RFC 9369
+  /// 3.2), as TryParse read it. Offsets index the array that was parsed. Pass by const or var.
   /// </summary>
   TQuicPacketHeader = record
   public const
@@ -69,12 +69,12 @@ type
     /// none or a version that is not supported.</summary>
     class function TryGetTypeBits(AVersion: UInt32; APacketType: TQuicPacketType;
       out ATypeBits: Byte): Boolean; static;
-    /// <summary>PROTOCOL_VIOLATION when the reserved bits of a first byte are set, else NoError.
-    /// Only for a byte whose header and packet protection are both removed (RFC 9000 17.2,
-    /// 17.3.1).</summary>
+    /// <summary>PROTOCOL_VIOLATION when the reserved bits of a first byte are set, else
+    /// NoError. Only for a byte whose header and packet protection are both removed (RFC 9000
+    /// 17.2, 17.3.1).</summary>
     class function CheckReservedBits(AFirstByte: Byte): UInt64; static;
-    /// <summary>Where the stateless reset token of the datagram would be (RFC 9000 10.3, 10.3.1).
-    /// False for a datagram too short to be a stateless reset.</summary>
+    /// <summary>Where the stateless reset token of the datagram would be (RFC 9000 10.3,
+    /// 10.3.1). False for a datagram too short to be a stateless reset.</summary>
     class function TryGetStatelessResetToken(const AData: TBytes; AOffset, ALength: Int32;
       out ATokenOffset: Int32): Boolean; static;
 

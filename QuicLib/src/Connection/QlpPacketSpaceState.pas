@@ -134,9 +134,9 @@ type
   end;
 
   /// <summary>
-  /// What one packet number space holds until its keys are discarded: the keys, the acknowledgment
-  /// state, the CRYPTO data it sends, what its packets carried and the probes it owes.
-  /// Single-threaded.
+  /// What one packet number space holds until its keys are discarded: the keys, the
+  /// acknowledgment state, the CRYPTO data it sends, what its packets carried and the probes it
+  /// owes. Single-threaded.
   /// </summary>
   TPacketSpaceState = class sealed(TObject)
   strict private

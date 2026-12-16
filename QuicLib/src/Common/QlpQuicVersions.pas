@@ -22,8 +22,8 @@ type
     V1 = UInt32($00000001); // RFC 9000 15
     V2 = UInt32($6B3343CF); // RFC 9369 3.1
   public
-    /// <summary>Whether AVersion is one of the versions reserved to exercise version negotiation
-    /// (RFC 9000 15).</summary>
+    /// <summary>Whether AVersion is one of the versions reserved to exercise version
+    /// negotiation (RFC 9000 15).</summary>
     class function IsReserved(AVersion: UInt32): Boolean; static;
   end;
 

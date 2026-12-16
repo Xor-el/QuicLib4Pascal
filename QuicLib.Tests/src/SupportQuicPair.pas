@@ -77,8 +77,8 @@ type
     function Position(AKind: TQuicTraceEventKind; ASpace: TQuicPacketSpace; AIndex: Int32): Int32;
   end;
 
-  /// <summary>The kind of address the peers of a pair have: IPv4, IPv6, or an IPv4 address mapped
-  /// into IPv6.</summary>
+  /// <summary>The kind of address the peers of a pair have: IPv4, IPv6, or an IPv4 address
+  /// mapped into IPv6.</summary>
   TSupportQuicAddressKind = (Ipv4, Ipv6, MappedIpv4);
 
   /// <summary>One datagram a connection sent.</summary>
@@ -214,7 +214,8 @@ type
     function Datagram(ATowards: TQuicSide; const AFrom: TQuicAddress; const AData: TBytes;
       AEcn: TQuicEcn): TQuicConnectionDatagram; overload;
     /// <summary>The client's address changes, as a NAT rebinds it: its datagrams appear to come
-    /// from ANewAddress from now on, and what the server sends to the old one is lost.</summary>
+    /// from ANewAddress from now on, and what the server sends to the old one is
+    /// lost.</summary>
     procedure RebindClient(const ANewAddress: TQuicAddress);
     /// <summary>Gives the client's host another address: what the client sends from it comes
     /// from there, and what the server sends to it arrives with it as the local
@@ -244,7 +245,8 @@ type
     procedure InjectFrom(ATowards: TQuicSide; const AFrom: TQuicAddress; const AData: TBytes;
       AEcn: TQuicEcn); overload;
     function ClientAddress: TQuicAddress;
-    /// <summary>The datagrams the server sent to an address that was not the client's.</summary>
+    /// <summary>The datagrams the server sent to an address that was not the
+    /// client's.</summary>
     function Misdirected: Int32;
     /// <summary>Whether the server takes AToken, a NEW_TOKEN token, from ARemote.</summary>
     function ServerAcceptsToken(const AToken: TBytes; const ARemote: TQuicAddress): Boolean;
@@ -304,7 +306,8 @@ type
     ServerTls: IQuicTlsServerFactory;
     Crypto: IQuicCryptoProvider;
     ClientVersion: UInt32;
-    /// <summary>Whether the server follows a client to another address; on unless set.</summary>
+    /// <summary>Whether the server follows a client to another address; on unless
+    /// set.</summary>
     ServerMigration: Boolean;
     /// <summary>The server's preferred addresses; of family None unless set, for none. The
     /// pair plays an endpoint that gives a connection ID of sequence 1 for them.</summary>

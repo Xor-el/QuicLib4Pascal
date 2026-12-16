@@ -19,8 +19,8 @@ uses
   SysUtils;
 
 type
-  /// <summary>A first in, first out queue of datagrams (RFC 9221) bounded in charged bytes: each
-  /// datagram is charged its length plus EntryCharge, so that empty ones count too.
+  /// <summary>A first in, first out queue of datagrams (RFC 9221) bounded in charged bytes:
+  /// each datagram is charged its length plus EntryCharge, so that empty ones count too.
   /// Single-threaded.</summary>
   TDatagramQueue = class sealed(TObject)
   public const

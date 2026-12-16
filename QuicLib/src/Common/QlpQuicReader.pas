@@ -24,8 +24,8 @@ uses
 type
   /// <summary>
   /// The bounds-checked big-endian reader for peer data: a cursor and a limit over a borrowed
-  /// array. A read that does not fit returns False and leaves the cursor where it was. Pass it by
-  /// var; a value copy forks the cursor.
+  /// array. A read that does not fit returns False and leaves the cursor where it was. Pass it
+  /// by var; a value copy forks the cursor.
   /// </summary>
   TQuicReader = record
   strict private
@@ -51,8 +51,8 @@ type
     function TryReadUInt24(out AValue: UInt32): Boolean;
     function TryReadUInt32(out AValue: UInt32): Boolean;
     function TryReadVarInt(out AValue: UInt64): Boolean;
-    /// <summary>Takes the next ALength bytes, returned as a span of the underlying array. The one
-    /// place a wire length is narrowed.</summary>
+    /// <summary>Takes the next ALength bytes, returned as a span of the underlying array. The
+    /// one place a wire length is narrowed.</summary>
     function TryReadSpan(ALength: UInt64; out AOffset, ACount: Int32): Boolean;
   end;
 

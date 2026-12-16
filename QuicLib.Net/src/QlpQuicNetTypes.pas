@@ -22,9 +22,9 @@ uses
   QlpQuicConnectionTypes;
 
 type
-  /// <summary>What became of a datagram given to a socket. WouldBlock: nothing was sent, and the
-  /// same datagram may go once the socket is writable. Dropped: the send failed and the datagram
-  /// is lost, as it may be anywhere on the path.</summary>
+  /// <summary>What became of a datagram given to a socket. WouldBlock: nothing was sent, and
+  /// the same datagram may go once the socket is writable. Dropped: the send failed and the
+  /// datagram is lost, as it may be anywhere on the path.</summary>
   TQuicDatagramSendStatus = (Sent, WouldBlock, Dropped);
 
   /// <summary>MayFragmentIpv4: the IPv4 don't-fragment option could not be set, on an IPv4
@@ -75,8 +75,8 @@ type
   /// const.</summary>
   TQuicNetEarlyStream = record
     Direction: TQuicStreamDirection;
-    /// <summary>All of it is taken, outside TQuicNetLimits.MaxUnsentPerStream; what the core has
-    /// not taken counts against it for a later Write.</summary>
+    /// <summary>All of it is taken, outside TQuicNetLimits.MaxUnsentPerStream; what the core
+    /// has not taken counts against it for a later Write.</summary>
     Data: TBytes;
     /// <summary>Whether the send part ends after Data.</summary>
     Finish: Boolean;
@@ -96,9 +96,9 @@ type
     DefaultMaxPendingVerdicts = 32;
     DefaultMaxUnsentDatagramBytes = 65536;
     DefaultMaxReceivedDatagramBytes = 1048576;
-    /// <summary>The least either datagram bound may be: for sending, one datagram of the largest
-    /// size and its charge, rounded up. A datagram received may be larger than a bound, which then
-    /// drops it and counts it.</summary>
+    /// <summary>The least either datagram bound may be: for sending, one datagram of the
+    /// largest size and its charge, rounded up. A datagram received may be larger than a bound,
+    /// which then drops it and counts it.</summary>
     MinDatagramBytes = 4096;
   public var
     /// <summary>The events kept for TryNextEvent per connection, at least 1; beyond it the
@@ -127,14 +127,14 @@ type
     /// it.</summary>
     HandshakeTimeoutMs: Int32;
     /// <summary>The bytes of one stream that Write has taken and the core has not yet taken,
-    /// whether still on their way to the I/O thread or refused for lack of the peer's credit; at
-    /// least 1. Write waits only while they are this many. So much is held in memory for every
-    /// stream whose writer runs ahead, DefaultMaxUnsentPerStream (1 MiB) unless changed, beside
-    /// what the core keeps of all streams until the peer acknowledges it
-    /// (IQuicTransportConfig.SendBufferLimit); the array a Write handed over is kept whole until
-    /// its last byte is acknowledged. A process that writes many streams at once and cannot
-    /// spare that lowers it; a small value keeps a writer from running far ahead of the I/O
-    /// thread, which lowers the rate of a fast transfer.</summary>
+    /// whether still on their way to the I/O thread or refused for lack of the peer's credit;
+    /// at least 1. Write waits only while they are this many. So much is held in memory for
+    /// every stream whose writer runs ahead, DefaultMaxUnsentPerStream (1 MiB) unless changed,
+    /// beside what the core keeps of all streams until the peer acknowledges it
+    /// (IQuicTransportConfig.SendBufferLimit); the array a Write handed over is kept whole
+    /// until its last byte is acknowledged. A process that writes many streams at once and
+    /// cannot spare that lowers it; a small value keeps a writer from running far ahead of the
+    /// I/O thread, which lowers the rate of a fast transfer.</summary>
     MaxUnsentPerStream: Int32;
     /// <summary>The threads that decide peer certificates at once, at least 1.</summary>
     MaxConcurrentVerdicts: Int32;

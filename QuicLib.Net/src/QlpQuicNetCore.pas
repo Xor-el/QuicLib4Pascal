@@ -60,8 +60,8 @@ uses
 
 type
   /// <summary>
-  /// The implementation of IQuicNetCore, the one object behind a client or server and its handles.
-  /// Hold it as IQuicNetCore.
+  /// The implementation of IQuicNetCore, the one object behind a client or server and its
+  /// handles. Hold it as IQuicNetCore.
   /// </summary>
   TQuicNetCore = class sealed(TInterfacedObject, IQuicNetCore)
   strict private

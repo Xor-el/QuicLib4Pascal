@@ -96,9 +96,9 @@ type
   /// after replaying the corpus. Besides no exception escaping, every span returned lies inside
   /// the input, every accepted frame or parameter set encodes back within its bounds, streams
   /// deliver what was written within their limits and all close once finished unless a peer was
-  /// hostile, a connection stays within its datagram size and its amplification limit and closes
-  /// only with transport error codes, and an endpoint answers only with a smaller datagram and
-  /// keeps no more undecided incomings than its limit.
+  /// hostile, a connection stays within its datagram size and its amplification limit and
+  /// closes only with transport error codes, and an endpoint answers only with a smaller
+  /// datagram and keeps no more undecided incomings than its limit.
   /// Usage: QuicFuzz [--iterations N | --minutes M | --rounds R] [--seed S|random]
   /// [--corpus DIR]. N counts per target, and a tenth of it for connections and endpoints. With
   /// M or R the targets take turns in rounds of a fixed size, until M minutes have passed or R
