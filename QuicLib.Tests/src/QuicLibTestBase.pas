@@ -42,7 +42,7 @@ type
     function RepeatByte(AValue: Byte; ACount: Int32): TBytes;
     procedure CheckEqualBytes(const AName: string; const AExpected, AActual: TBytes);
     /// <summary>For wire values and error codes, which the framework's overloads do not
-    /// cover on both compilers.</summary>
+    /// all cover.</summary>
     procedure CheckEqualsUInt64(AExpected, AActual: UInt64; const AName: string); overload;
     procedure CheckEqualsUInt64(AExpected, AActual: UInt64); overload;
     /// <summary>For counts and sizes of 64 bits, as CheckEqualsUInt64 is for wire values.</summary>

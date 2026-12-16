@@ -2009,8 +2009,7 @@ begin
     CheckRaises(DoReadShort, EQuicNetEarlyDataRejected, 'reading it');
     // releasing the stale handle leaves the new stream alone: it is let go before the new
     // stream is written, so that a release sent to the new stream would show in what follows;
-    // WaitForFlight orders the held write and this release, and the mutant with both guards
-    // removed is killed by the real release of the stale handle
+    // WaitForFlight orders the held write and this release
     FStream := nil;
     LFresh := TSupportQuicNetStreams.Pattern(200, 7);
     TSupportQuicNetStreams.Send(LNew, LFresh, True);

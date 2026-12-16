@@ -209,6 +209,7 @@ resourcestring
   SBadCorpusLine = 'corpus line is not target=hex: %s';
   SOneBudget = 'give only one of --iterations, --minutes and --rounds';
   SNoRounds = '--rounds must be at least 1';
+  SBadArgument = 'unknown argument, or one without its value: %s';
 
 { TQuicFuzzRunner }
 
@@ -1798,8 +1799,10 @@ begin
   try
     try
       LI := 1;
-      while LI < ParamCount do
+      while LI <= ParamCount do
       begin
+        if LI = ParamCount then
+          raise Exception.CreateResFmt(@SBadArgument, [ParamStr(LI)]);
         if ParamStr(LI) = '--iterations' then
         begin
           LIterations := StrToInt(ParamStr(LI + 1));
@@ -1825,7 +1828,9 @@ begin
             LSeed := UInt64(StrToInt64(ParamStr(LI + 1)));
         end
         else if ParamStr(LI) = '--corpus' then
-          LCorpus := ParamStr(LI + 1);
+          LCorpus := ParamStr(LI + 1)
+        else
+          raise Exception.CreateResFmt(@SBadArgument, [ParamStr(LI)]);
         Inc(LI, 2);
       end;
       if LBudgets > 1 then
