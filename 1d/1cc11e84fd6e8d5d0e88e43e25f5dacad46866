@@ -1,0 +1,23 @@
+QuicLib.Net/src/QlpQuicPosixUdpOs.pas
+  s_671f8b9dad349d::t_3297cba97c7094 309-314,355-357,372-374,1219-1235
+QuicLib.Net/src/QlpQuicWindowsUdpOs.pas
+  s_671f8b9dad349d::t_a64965572f73bc 248-253,895-911
+QuicLib.Tests/src/QuicUdpLoopbackTests.pas
+  s_671f8b9dad349d::t_97db835cf8ab25 500-502
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d1cc11e84fd6e8d5d0e88e43e25f5dacad46866",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
