@@ -497,9 +497,9 @@ end;
 
 procedure TQuicUdpSocketTestBase.TestAnUnreachableReportDoesNotFailAReceive;
 begin
-  CheckTrue(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.ErrorNetworkUnreachable), 'network');
-  CheckTrue(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.ErrorHostUnreachable), 'host');
-  CheckFalse(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.ErrorNotSocket), 'no socket');
+  CheckTrue(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.NetworkUnreachableError), 'network');
+  CheckTrue(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.HostUnreachableError), 'host');
+  CheckFalse(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.NotSocketError), 'no socket');
 end;
 
 procedure TQuicUdpSocketTestBase.TestAnIPv4DatagramGoesBothWays;

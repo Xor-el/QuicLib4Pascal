@@ -144,11 +144,6 @@ type
   public
   const
     InvalidHandle = -1;
-    /// <summary>The errors for a network and a host reported unreachable, and for a handle that
-    /// is no socket.</summary>
-    ErrorNetworkUnreachable = {$IFDEF FPC}ESysENETUNREACH{$ELSE}ENETUNREACH{$ENDIF};
-    ErrorHostUnreachable = {$IFDEF FPC}ESysEHOSTUNREACH{$ELSE}EHOSTUNREACH{$ENDIF};
-    ErrorNotSocket = {$IFDEF FPC}ESysENOTSOCK{$ELSE}ENOTSOCK{$ENDIF};
     /// <summary>A non-blocking, close-on-exec datagram socket of AFamily.</summary>
     class function Open(AFamily: TQuicAddressFamily;
       out AHandle: TQuicPosixUdpHandle): Int32; static;
@@ -311,6 +306,12 @@ type
     class function LookupErrorText(AError: Int32): string; static;
     /// <summary>True for a receive error that concerns one datagram or one path.</summary>
     class function IsTransientReceiveError(AError: Int32): Boolean; static;
+    /// <summary>The error of a network reported unreachable.</summary>
+    class function NetworkUnreachableError: Int32; static;
+    /// <summary>The error of a host reported unreachable.</summary>
+    class function HostUnreachableError: Int32; static;
+    /// <summary>The error of a handle that is no socket.</summary>
+    class function NotSocketError: Int32; static;
     /// <summary>Waits at most ATimeoutUs for one of AHandles to be readable, or that at
     /// AWriteIndex (-1 for none) writable, or for AWake to be readable. AReady, as long as
     /// AHandles, is True for each that is ready: readable, failed or, at AWriteIndex, writable.
@@ -351,6 +352,9 @@ const
   ErrConnReset = ESysECONNRESET;
   ErrConnRefused = ESysECONNREFUSED;
   ErrNetReset = ESysENETRESET;
+  ErrNetUnreachable = ESysENETUNREACH;
+  ErrHostUnreachable = ESysEHOSTUNREACH;
+  ErrNotSocket = ESysENOTSOCK;
   ErrMessageSize = ESysEMSGSIZE;
   ErrNoProtocolOption = ESysENOPROTOOPT;
   ErrNotSupported = ESysEOPNOTSUPP;
@@ -365,6 +369,9 @@ const
   ErrConnReset = ECONNRESET;
   ErrConnRefused = ECONNREFUSED;
   ErrNetReset = ENETRESET;
+  ErrNetUnreachable = ENETUNREACH;
+  ErrHostUnreachable = EHOSTUNREACH;
+  ErrNotSocket = ENOTSOCK;
   ErrMessageSize = EMSGSIZE;
   ErrNoProtocolOption = ENOPROTOOPT;
   ErrNotSupported = EOPNOTSUPP;
@@ -1209,8 +1216,23 @@ end;
 class function TQuicPosixUdpOs.IsTransientReceiveError(AError: Int32): Boolean;
 begin
   Result := (AError = ErrConnReset) or (AError = ErrConnRefused) or
-    (AError = ErrNetReset) or (AError = ErrMessageSize) or (AError = ErrorNetworkUnreachable) or
-    (AError = ErrorHostUnreachable);
+    (AError = ErrNetReset) or (AError = ErrMessageSize) or (AError = ErrNetUnreachable) or
+    (AError = ErrHostUnreachable);
+end;
+
+class function TQuicPosixUdpOs.NetworkUnreachableError: Int32;
+begin
+  Result := ErrNetUnreachable;
+end;
+
+class function TQuicPosixUdpOs.HostUnreachableError: Int32;
+begin
+  Result := ErrHostUnreachable;
+end;
+
+class function TQuicPosixUdpOs.NotSocketError: Int32;
+begin
+  Result := ErrNotSocket;
 end;
 
 class function TQuicPosixUdpOs.Wait(const AHandles: array of TQuicPosixUdpHandle;
