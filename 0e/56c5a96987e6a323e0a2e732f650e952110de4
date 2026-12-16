@@ -1,0 +1,27 @@
+.github/workflows/ci/lint/guid-lint.sh
+  s_671f8b9dad349d::t_88a49c6f4659b4 16-21
+.github/workflows/ci/ppc64-be-images.env
+  s_671f8b9dad349d::t_b6b9bbbb4cee93 10,13
+.github/workflows/make.pas
+  s_671f8b9dad349d::t_49dd1917d84e6d 2513,2517,2530-2533,2537-2541,2612-2613
+.github/workflows/make.yml
+  s_671f8b9dad349d::t_5e815e70fc4d57 401,478,503,526,550
+.github/workflows/quic-interop.yml
+  s_671f8b9dad349d::t_833ca50e098d69 4-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e56c5a96987e6a323e0a2e732f650e952110de4",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
