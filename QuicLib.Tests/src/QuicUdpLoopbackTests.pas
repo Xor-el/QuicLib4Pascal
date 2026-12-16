@@ -770,11 +770,6 @@ var
   LInfo: TQuicDatagramInfo;
   LDirection: Int32;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   LFirst := Open(AFamily);
   LSecond := Open(AFamily);
   LEcn := (TQuicDatagramSocketCapability.Ecn in LFirst.Capabilities) and
@@ -1056,11 +1051,6 @@ var
 begin
   if not CanUseIPv6 then
     Exit;
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   if not TQuicUdpOs.CanMark(True) then
   begin
     NotRun('the system marks no IPv4 datagram');
@@ -1097,11 +1087,6 @@ var
 begin
   if not CanUseIPv6 then
     Exit;
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   LDual := OpenAnyIPv6;
   LPlain := Open(TQuicAddressFamily.IPv4);
   LData := TSupportQuicNetStreams.Pattern(20, 6);
@@ -1240,11 +1225,6 @@ var
 begin
   if not CanUseIPv6 then
     Exit;
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   if not TQuicUdpOs.CanMark(True) then
   begin
     NotRun('the system marks no IPv4 datagram');
@@ -1292,11 +1272,6 @@ var
 begin
   if not CanUseIPv6 then
     Exit;
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   if not TQuicUdpOs.MarksMapped then
   begin
     NotRun('the system refuses the IPv4 control message on an IPv6 socket');
@@ -1398,11 +1373,6 @@ var
   LI: Int32;
   LExpected: TQuicEcn;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   LFirst := Open(TQuicAddressFamily.IPv4);
   LSecond := Open(TQuicAddressFamily.IPv4);
   if not ((TQuicDatagramSocketCapability.Ecn in LFirst.Capabilities) and
@@ -2277,11 +2247,6 @@ var
   LI, LSize: Int32;
   LMarks: Boolean;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoSegmentReason);
-    Exit;
-  end;
   LData := TSupportQuicNetStreams.Pattern(Total + 7, 5);
   for LFamily := TQuicAddressFamily.IPv4 to TQuicAddressFamily.IPv6 do
   begin
@@ -2364,11 +2329,6 @@ var
   LInfo: TQuicDatagramInfo;
   LI: Int32;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoSegmentReason);
-    Exit;
-  end;
   LFirst := TQuicUdpSocket.Open(TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 0))
     as IQuicSegmentedDatagramSocket;
   LSecond := Open(TQuicAddressFamily.IPv4);
@@ -4015,11 +3975,6 @@ var
   LCount, LI: Int32;
   LJoined, LMarks: Boolean;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoSegmentReason);
-    Exit;
-  end;
   LFirst := TQuicUdpSocket.Open(TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 0))
     as IQuicSegmentedDatagramSocket;
   LSecond := Open(TQuicAddressFamily.IPv4);
@@ -4066,11 +4021,6 @@ var
   LI: Int32;
   LJoined: Boolean;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoSegmentReason);
-    Exit;
-  end;
   LFirst := TQuicUdpSocket.Open(TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 0))
     as IQuicSegmentedDatagramSocket;
   LSecond := WithoutCoalescing;
@@ -4263,11 +4213,6 @@ end;
 
 procedure TQuicUdpSocketTestBase.TestABatchedReadTakesEachIPv4Codepoint;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   CheckBatchedCodepoints(TQuicAddressFamily.IPv4);
 end;
 
@@ -4275,11 +4220,6 @@ procedure TQuicUdpSocketTestBase.TestABatchedReadTakesEachIPv6Codepoint;
 begin
   if not CanUseIPv6 then
     Exit;
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   CheckBatchedCodepoints(TQuicAddressFamily.IPv6);
 end;
 
@@ -4294,11 +4234,6 @@ var
 begin
   if not CanUseIPv6 then
     Exit;
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   if not SystemAllowsDualStack then
   begin
     NotRun('the IPv6 socket takes no IPv4 datagram here (it is IPv6-only)');
@@ -4421,11 +4356,6 @@ var
   LI, LSize: Int32;
   LMarks: Boolean;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoSegmentReason);
-    Exit;
-  end;
   LFirst := TQuicUdpSocket.Open(TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 0))
     as IQuicSegmentedDatagramSocket;
   LSecond := Open(TQuicAddressFamily.IPv4);

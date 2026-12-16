@@ -266,9 +266,9 @@ ci_debian_container_bootstrap() {
 
   apt-get update
 
-  # Some Debian-ports sid rootfs images ship systemd (and its dependents) in an
-  # unconfigured state, and its maintainer script can crash under QEMU user-mode
-  # ("stack smashing detected"), making apt-get return non-zero. None of those
+  # Some sid rootfs images ship systemd (and its dependents) in an unconfigured
+  # state, and its maintainer script can fail to configure, making apt-get return
+  # non-zero. None of those
   # packages are needed to build FPC/Lazarus console apps, and nothing later in
   # the flow re-runs apt/dpkg (the FPC/Lazarus install builds from source). So we
   # do not let that abort the job; instead we require that the packages we

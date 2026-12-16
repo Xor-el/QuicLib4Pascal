@@ -616,6 +616,8 @@ type
     FDestroyed: ISupportQuicCounter;
     function Resolve(const AContext: TCertificateVerdictContext;
       out ARejectAlert: TTlsAlertDescription): Boolean;
+    procedure Setup(const AFetcher: IHttpFetcher; AHard: Boolean;
+      const ADestroyed: ISupportQuicCounter; const ATicks: ITlsMonotonicClock);
   public
   var
     Calls: Int32;
@@ -629,9 +631,9 @@ type
     /// <summary>The destructor counts one on ADestroyed.</summary>
     constructor Create(const AFetcher: IHttpFetcher; AHard: Boolean;
       const ADestroyed: ISupportQuicCounter); overload;
-    /// <summary>The check measures the budget it has left on ATicks.</summary>
+    /// <summary>The check measures the budget it has left on AClock.</summary>
     constructor Create(const AFetcher: IHttpFetcher; AHard: Boolean;
-      const ADestroyed: ISupportQuicCounter; const ATicks: ITlsMonotonicClock); overload;
+      const ADestroyed: ISupportQuicCounter; const AClock: ISupportQuicManualClock); overload;
     destructor Destroy; override;
     /// <summary>The check as a resolver through the facade; when AOwning, it frees this object
     /// with its last reference.</summary>
@@ -867,13 +869,8 @@ type
     /// <summary>Why this host has no IPv6 loopback address; empty when it has one, and for
     /// every other failure, which is the test's to report.</summary>
     class function WhyNoIPv6: string; static;
-    /// <summary>The socket options of the sockets a test lets the client or server open: the
-    /// defaults, where the emulated system can pass the control data of segmentation and
-    /// coalescing (NoSegmentReason), else without either.</summary>
-    class function Options: TQuicUdpSocketOptions; static;
-    /// <summary>A UDP socket bound to ALocal, to hand to a client or server in place of an address.
-    /// Where the emulated system cannot pass the segment size (NoSegmentReason) it does not
-    /// segment.</summary>
+    /// <summary>A UDP socket bound to ALocal, to hand to a client or server in place of an
+    /// address.</summary>
     class function OpenSocket(const ALocal: TQuicAddress;
       ADualStack: Boolean = False): IQuicSegmentedDatagramSocket; overload; static;
     /// <summary>The same on the loopback address of AFamily.</summary>
@@ -889,22 +886,12 @@ type
   const
     /// <summary>The environment variable that says so.</summary>
     EnvVar = 'QUICLIB_QEMU_USER';
-    /// <summary>Why a big-endian process cannot mark a datagram there.</summary>
-    NoMarkReason = 'the emulated system passes the IP_TOS and IPV6_TCLASS control data to the ' +
-      'host without byte-swapping: a big-endian int arrives as a value above 255, the host ' +
-      'refuses it, and the datagram goes out unmarked; and a received traffic class reads ' +
-      'byte-swapped';
-    /// <summary>Why a big-endian process cannot segment a send there.</summary>
-    NoSegmentReason = 'the emulated system passes UDP_SEGMENT control data to the host without ' +
-      'byte-swapping: the host reads another segment size';
     /// <summary>Why an IPv6 socket cannot ask not to fragment there.</summary>
     NoIPv6DontFragmentReason = 'the emulated system does not pass IPV6_DONTFRAG to the host; ' +
       'its setsockopt answers ENOPROTOOPT';
     /// <summary>True when the process runs on such a system: the variable is the word
     /// true, and nothing else counts.</summary>
     class function IsActive: Boolean; static;
-    /// <summary>True when it does and the process is big-endian.</summary>
-    class function IsActiveBigEndian: Boolean; static;
   end;
 
 implementation
@@ -2551,15 +2538,23 @@ end;
 constructor TSupportQuicRevocationCheck.Create(const AFetcher: IHttpFetcher; AHard: Boolean;
   const ADestroyed: ISupportQuicCounter);
 begin
-  Create(AFetcher, AHard, ADestroyed, TSystemMonotonicClock.Create as ITlsMonotonicClock);
+  inherited Create;
+  Setup(AFetcher, AHard, ADestroyed, TSystemMonotonicClock.Create as ITlsMonotonicClock);
 end;
 
 constructor TSupportQuicRevocationCheck.Create(const AFetcher: IHttpFetcher; AHard: Boolean;
+  const ADestroyed: ISupportQuicCounter; const AClock: ISupportQuicManualClock);
+begin
+  inherited Create;
+  Setup(AFetcher, AHard, ADestroyed,
+    TSupportQuicManualTicks.Create(AClock) as ITlsMonotonicClock);
+end;
+
+procedure TSupportQuicRevocationCheck.Setup(const AFetcher: IHttpFetcher; AHard: Boolean;
   const ADestroyed: ISupportQuicCounter; const ATicks: ITlsMonotonicClock);
 var
   LPosture: TRevocationPosture;
 begin
-  inherited Create;
   FDestroyed := ADestroyed;
   if AHard then
     LPosture := TRevocationPosture.Hard
@@ -3300,19 +3295,9 @@ class function TSupportQuicLoopback.OpenSocket(const ALocal: TQuicAddress;
 var
   LOptions: TQuicUdpSocketOptions;
 begin
-  LOptions := Options;
+  LOptions := TQuicUdpSocketOptions.Default;
   LOptions.DualStack := ADualStack;
   Result := TQuicUdpSocket.Open(ALocal, LOptions) as IQuicSegmentedDatagramSocket;
-end;
-
-class function TSupportQuicLoopback.Options: TQuicUdpSocketOptions;
-begin
-  Result := TQuicUdpSocketOptions.Default;
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    Result.Segmentation := False;
-    Result.ReceiveCoalescing := False;
-  end;
 end;
 
 class function TSupportQuicLoopback.OpenSocket(AFamily: TQuicAddressFamily;
@@ -3391,15 +3376,6 @@ end;
 class function TSupportQuicQemuUser.IsActive: Boolean;
 begin
   Result := GetEnvironmentVariable(EnvVar) = 'true';
-end;
-
-class function TSupportQuicQemuUser.IsActiveBigEndian: Boolean;
-begin
-{$IFDEF QUICLIB_LITTLE_ENDIAN}
-  Result := False;
-{$ELSE}
-  Result := IsActive;
-{$ENDIF}
 end;
 
 end.

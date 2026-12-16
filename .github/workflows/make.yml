@@ -424,6 +424,9 @@ jobs:
     timeout-minutes: 180
     needs: [setup, lint]
     if: contains(format(',{0},', needs.setup.outputs.enabled_targets), ',linux-powerpc64-be,')
+    # Boots a real big-endian Linux kernel under qemu-system-ppc64. The guest has a network card
+    # and builds the suite itself with ppc64-be-inner.sh: it installs gcc, binutils and the
+    # official FPC from the network.
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -431,10 +434,13 @@ jobs:
           submodules: true
           persist-credentials: false
 
-      - name: Set up QEMU (ppc64 big-endian)
+      - name: Work folder
+        run: echo "PPC64_WORK=$RUNNER_TEMP/ppc64" >> "$GITHUB_ENV"
+
+      - name: Set up QEMU, guest kernel and root filesystem
         run: bash .github/workflows/ci/ppc64-qemu-setup.sh
 
-      - name: Build (PowerPC64 BE via QEMU)
+      - name: Build and test (PowerPC64 BE guest under QEMU)
         env:
           FPC_VERSION: ${{ env.FPC_VERSION }}
           FPC_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['linux-powerpc64-be'].fpc_target }}
@@ -445,8 +451,15 @@ jobs:
           MAKE_RUN_BENCHMARK: ${{ env.MAKE_RUN_BENCHMARK }}
           MAKE_TEST_REPEAT: ${{ env.MAKE_TEST_REPEAT }}
           MAKE_LAZBUILD_GUI: ${{ env.MAKE_LAZBUILD_GUI }}
-          QUICLIB_QEMU_USER: true
         run: bash .github/workflows/ci/ppc64-be-build.sh
+
+      - name: Upload the guest console log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ppc64-console-log
+          path: ${{ env.PPC64_WORK }}/console.log
+          if-no-files-found: ignore
 
   freebsd:
     name: "VM: FreeBSD x86_64"

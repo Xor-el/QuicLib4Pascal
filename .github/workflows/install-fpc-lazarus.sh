@@ -177,9 +177,7 @@ fi
 #   • x86_64 / aarch64 / arm — merge csu_stubs.o into rtl/cprt0.o only.
 #     Do not add -k to fpc.cfg (duplicate symbols if both are used).
 #   • powerpc64-linux — si_c.o also references these symbols, so append
-#     -k<stub> to fpc.cfg and do not merge into cprt0.o. The stub object
-#     is cross-compiled on the x86 host (CSU_STUBS_PREBUILT); running cc
-#     inside QEMU user-mode for ppc64 is unreliable.
+#     -k<stub> to fpc.cfg and do not merge into cprt0.o.
 #
 # Removable once we move to FPC 3.2.4+ (see TODO above).
 #
@@ -208,25 +206,18 @@ if [ "$(uname -s)" = "Linux" ]; then
     done
   }
 
+  cp "$CSU_STUBS_SRC" "$STUB_C"
   if [ "$FPC_TARGET" = "powerpc64-linux" ]; then
-    if [ -z "${CSU_STUBS_PREBUILT:-}" ] || [ ! -f "$CSU_STUBS_PREBUILT" ]; then
-      echo "ERROR: CSU_STUBS_PREBUILT is required for powerpc64-linux" >&2
-      echo "       (host must cross-compile csu stubs before QEMU docker run)" >&2
-      exit 1
-    fi
-    cp "$CSU_STUBS_PREBUILT" "$STUB_INSTALL"
+    cc -c -fPIC -o "$STUB_INSTALL" "$STUB_C"
     append_fpc_cfg "$FPC_CFG_MARKER" "-k$STUB_INSTALL"
 
-    if command -v gcc >/dev/null 2>&1; then
-      CRT_DIR="$(dirname "$(gcc -print-file-name=crti.o)")"
-      if [ -f "$CRT_DIR/crti.o" ]; then
-        CRT_MARKER="# powerpc64-linux crt paths (install-fpc-lazarus.sh)"
-        append_fpc_cfg "$CRT_MARKER" "-Fl$CRT_DIR" "-k-L$CRT_DIR"
-        echo "Updated fpc.cfg with crt search path $CRT_DIR"
-      fi
+    CRT_DIR="$(dirname "$(gcc -print-file-name=crti.o)")"
+    if [ -f "$CRT_DIR/crti.o" ]; then
+      CRT_MARKER="# powerpc64-linux crt paths (install-fpc-lazarus.sh)"
+      append_fpc_cfg "$CRT_MARKER" "-Fl$CRT_DIR" "-k-L$CRT_DIR"
+      echo "Updated fpc.cfg with crt search path $CRT_DIR"
     fi
   else
-    cp "$CSU_STUBS_SRC" "$STUB_C"
     cc -c -fPIC -o "$WORK_DIR/csu_stubs.o" "$STUB_C"
     if [ -f "$CPRT0" ]; then
       ld -r -o "$CPRT0.new" "$CPRT0" "$WORK_DIR/csu_stubs.o"
@@ -263,8 +254,8 @@ if [ -n "$FPC_UTIL_DIR" ]; then
   ci_github_path_append "$FPC_UTIL_DIR"
 fi
 
-# Probe the freshly installed compiler. Under QEMU user-mode (notably ppc64
-# big-endian) the compiler binary can SIGSEGV intermittently, so retry via
+# Probe the freshly installed compiler. Under QEMU user-mode the compiler
+# binary can SIGSEGV intermittently, so retry via
 # ci_fpc_info_probe instead of letting one emulation hiccup fail the install.
 ci_fpc_info_probe -iV
 
