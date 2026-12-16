@@ -398,7 +398,7 @@ jobs:
           persist-credentials: false
 
       - name: Build (ARMv7 via QEMU user-mode)
-        uses: uraimo/run-on-arch-action@v3
+        uses: uraimo/run-on-arch-action@1e2c619f81e6d8609845ea1d2f443a778df1ac68 # v3
         with:
           arch: armv7
           distro: ubuntu24.04
@@ -475,7 +475,7 @@ jobs:
           persist-credentials: false
 
       - name: Build (FreeBSD x86_64)
-        uses: vmactions/freebsd-vm@v1
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         env:
           FPC_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['freebsd'].fpc_target }}
           FPC_TARBALL_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['freebsd'].fpc_tarball_target }}
@@ -500,7 +500,7 @@ jobs:
           persist-credentials: false
 
       - name: Build (NetBSD x86_64)
-        uses: vmactions/netbsd-vm@v1
+        uses: vmactions/netbsd-vm@5957cf330aef2e6ddc63c604364c99ce2e02b91d # v1.5.3
         env:
           FPC_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['netbsd'].fpc_target }}
           FPC_TARBALL_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['netbsd'].fpc_tarball_target }}
@@ -523,7 +523,7 @@ jobs:
           persist-credentials: false
 
       - name: Build (DragonFlyBSD x86_64)
-        uses: vmactions/dragonflybsd-vm@v1
+        uses: vmactions/dragonflybsd-vm@84881684c8771163f1dd37820a358aa3cd8bc2f2 # v1.3.5
         env:
           FPC_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['dragonflybsd'].fpc_target }}
           FPC_TARBALL_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['dragonflybsd'].fpc_tarball_target }}
@@ -547,7 +547,7 @@ jobs:
           persist-credentials: false
 
       - name: Build (Solaris x86_64)
-        uses: vmactions/solaris-vm@v1
+        uses: vmactions/solaris-vm@1c166978f5a2c1f87f1c9d4d8dd85ae3d1eff6f7 # v1.4.2
         env:
           FPC_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['solaris'].fpc_target }}
           FPC_TARBALL_TARGET: ${{ fromJSON(needs.setup.outputs.target_map)['solaris'].fpc_tarball_target }}

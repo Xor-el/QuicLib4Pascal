@@ -2510,9 +2510,11 @@ procedure TMakeRunner.BuildAllProjects;
 var
   List: TStringList;
   Each: string;
+  TestProjects: Integer;
 begin
   List := TProjectFiles.FindAll(TargetDirectory, '*.lpi');
   try
+    TestProjects := 0;
     for Each in List do
     begin
       if TryHandleGuiProject(Each, 'skip GUI project ') then
@@ -2525,9 +2527,17 @@ begin
       end;
 
       if IsTestProject(Each) then
-        RunTestProject(Each)
+      begin
+        Inc(TestProjects);
+        RunTestProject(Each);
+      end
       else
         RunSampleProject(Each);
+    end;
+    if TestProjects = 0 then
+    begin
+      Log(CSI_Red, 'no test project found under ' + TargetDirectory);
+      IncError;
     end;
   finally
     List.Free;
@@ -2599,7 +2609,8 @@ begin
     RestoreFpcConfig;
   end;
   ReportSummary;
-  Result := FErrorCount;
+  // an exit status is taken modulo 256 on POSIX, so the count itself cannot be it
+  Result := Ord(FErrorCount > 0);
 end;
 
 // ---------------------------------------------------------------------------

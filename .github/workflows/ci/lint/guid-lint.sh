@@ -13,6 +13,12 @@ IID='\[[[:space:]]*'\''\{[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\}'\'
 
 matches="$(grep -rnoE "$IID" --include='*.pas' . 2>/dev/null | grep -v '/__history/')"
 
+# nothing found means the pattern or the folder stopped matching, not that all is well
+if [ -z "$matches" ]; then
+  echo "guid-lint FAIL: no interface IID found"
+  exit 1
+fi
+
 dups="$(printf '%s\n' "$matches" | awk '
   {
     if (match($0, /\{[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\}/)) {

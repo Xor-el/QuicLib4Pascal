@@ -1,8 +1,8 @@
 name: QUIC interop runner
 
 # The QUIC interop runner, with its network simulator and packet captures, over the endpoint
-# image: monthly, and on demand at a milestone exit and before the pull request into master. The
-# direct matrix of make.yml covers every push. A schedule runs from the default branch only.
+# image: monthly and on demand, both only once this file is on the default branch. The direct
+# matrix of make.yml covers every push.
 on:
   schedule:
     - cron: '0 3 1 * *'
