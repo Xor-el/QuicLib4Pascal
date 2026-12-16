@@ -1,0 +1,41 @@
+QuicLib.Interop/src/QuicInteropSupport.pas
+  s_671f8b9dad349d::t_547beb670039a1 152-154
+QuicLib.Net/src/QlpQuicClient.pas
+  s_671f8b9dad349d::t_0b9494d0c6f4f5 31-32
+QuicLib.Net/src/QlpQuicServer.pas
+  s_671f8b9dad349d::t_ad379ca11ab092 30-31
+QuicLib/src/Common/QlpDynamicLibrary.pas
+  s_671f8b9dad349d::t_d00c855b7120ab 18-24
+QuicLib/src/Common/QlpQuicPosixSystemTime.pas
+  s_671f8b9dad349d::t_6a4bac167357cd 22,24,26
+QuicLib/src/Common/QlpQuicSystemMonotonicClock.pas
+  s_671f8b9dad349d::t_1e2ad9151497af 20-21
+QuicLib/src/Common/QlpQuicSystemTime.pas
+  s_671f8b9dad349d::t_5d9ba0a3137360 18-25
+QuicLib/src/Common/QlpQuicSystemWallClock.pas
+  s_671f8b9dad349d::t_e54de8cf43209f 19-20
+QuicLib/src/Connection/QlpCloseState.pas
+  s_671f8b9dad349d::t_779033356af142 22
+QuicLib/src/Interfaces/Congestion/QlpICongestionController.pas
+  s_671f8b9dad349d::t_f72f68a3142073 20
+QuicLib/src/Recovery/QlpRttEstimator.pas
+  s_671f8b9dad349d::t_7c4995391298c6 21
+QuicLib/src/Telemetry/QlpQuicTraceTypes.pas
+  s_671f8b9dad349d::t_081073e7a7c00f 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b6719f03dafd3e7284170496b39bbda7c7028512",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
