@@ -109,18 +109,22 @@ type
     /// client whose address is not validated is sent a Retry first (RFC 9000 8.1.2), so that
     /// senders that spoof their address cannot take the rest. Of those still handshaking, at
     /// most an eighth of it (rounded down, at least 1) may come from one validated source: an
-    /// IPv4 address, or the first 64 bits of an IPv6 one; further ones are refused. This makes
-    /// it costlier to take every place, not impossible: a sender with enough addresses still
-    /// can, and clients behind one translated address share its places.</summary>
+    /// IPv4 address, or the first 64 bits of an IPv6 one; further ones are refused. A
+    /// handshake closed or failed before TryAccept could offer it keeps its place, and its
+    /// source's, until its closing or draining period is over, about three probe timeouts
+    /// (RFC 9000 10.2), so closing at once frees neither. This makes it costlier to take every
+    /// place, not impossible: a sender with enough addresses still can, and clients behind one
+    /// translated address share its places.</summary>
     AcceptBacklog: Int32;
     /// <summary>The time in milliseconds, from when a server takes a connection, in which its
     /// handshake must complete, a peer certificate verdict included; else the server closes it
     /// as Close with error code 0 does (before the handshake is confirmed the peer sees
-    /// APPLICATION_ERROR), which frees its place in AcceptBacklog. A connection already offered
-    /// by TryAccept keeps its place until it is taken. At least 0; 0 leaves only the idle
-    /// timeout. A connection keeps the value it was taken with. A client does not use it:
-    /// Connect has a timeout of its own. Under heavy loss the probe backoff of a handshake can
-    /// outlast the default; a server that expects such paths raises it.</summary>
+    /// APPLICATION_ERROR), and its place in AcceptBacklog is free once its closing period is
+    /// over. A connection already offered by TryAccept keeps its place until it is taken. At
+    /// least 0; 0 leaves only the idle timeout. A connection keeps the value it was taken with.
+    /// A client does not use it: Connect has a timeout of its own. Under heavy loss the probe
+    /// backoff of a handshake can outlast the default; a server that expects such paths raises
+    /// it.</summary>
     HandshakeTimeoutMs: Int32;
     /// <summary>The bytes of one stream that Write has taken and the core has not yet taken,
     /// whether still on their way to the I/O thread or refused for lack of the peer's credit; at

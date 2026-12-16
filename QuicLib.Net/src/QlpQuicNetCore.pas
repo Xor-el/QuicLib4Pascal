@@ -97,6 +97,11 @@ type
     // the checks below run under the lock
     procedure CheckConnection(AConnection: TQuicNetConnectionState);
     procedure CheckEpoch(AConnection: TQuicNetConnectionState; AStream: TQuicNetStreamState);
+    // whether there is nothing left to give up: the owner closed, the connection closed or
+    // lost, or, for a stream, the 0-RTT it was opened in rejected
+    function IsGone(AConnection: TQuicNetConnectionState): Boolean; overload;
+    function IsGone(AConnection: TQuicNetConnectionState;
+      AStream: TQuicNetStreamState): Boolean; overload;
     // what a Write may not go on after: the send part ended, the owner closed, the 0-RTT
     // rejected, the connection lost or the peer's stop
     procedure CheckWritable(AConnection: TQuicNetConnectionState;
@@ -465,15 +470,17 @@ function TQuicNetCore.FitCandidates(
   const ACandidates: TArray<TQuicAddress>): TArray<TQuicAddress>;
 var
   LI, LCount: Int32;
+  LLocal: TQuicAddress;
 begin
   Result := TQuicConnectSteps.ForSocket(ACandidates, FFamily, FDualStack);
-  // a dual-stack client that rebound to an IPv4 address sends to IPv4 hosts alone
-  if (FFamily <> TQuicAddressFamily.IPv6) or
-    (LocalAddress.Family <> TQuicAddressFamily.IPv4) then
+  // an IPv6 client that moved to an address of one IP version sends to hosts of that version
+  // alone
+  LLocal := LocalAddress;
+  if (FFamily <> TQuicAddressFamily.IPv6) or TQuicSocketAddress.IsWildcardIPv6(LLocal) then
     Exit;
   LCount := 0;
   for LI := 0 to High(Result) do
-    if Result[LI].IsIpv4 then
+    if Result[LI].IsIpv4 = LLocal.IsIpv4 then
     begin
       Result[LCount] := Result[LI];
       Inc(LCount);
@@ -1088,19 +1095,21 @@ begin
   // WaitFor waits on the thread itself; freeing alone may not
   FThread.WaitFor;
   FreeAndNil(FThread);
-  LSockets := FQueue.Sockets;
+  // taken from the queue first, so that no later Abort wakes a set being closed
+  FQueue.Enter;
+  try
+    LSockets := FQueue.Sockets;
+    FQueue.Sockets := nil;
+  finally
+    FQueue.Leave;
+  end;
   if LSockets <> nil then
     try
       LSockets.Close;
     except
       // a socket that failed
     end;
-  FQueue.Enter;
-  try
-    FQueue.Sockets := nil;
-  finally
-    FQueue.Leave;
-  end;
+  LSockets := nil;
   FQueue.LoopEnded.SetEvent;
   // a worker still in its resolver at the deadline is left to end by itself; without a grace
   // the wait has no bound, and an abort waits for none
@@ -1468,8 +1477,8 @@ var
 begin
   FQueue.Enter;
   try
-    FQueue.CheckOpen;
-    CheckConnection(AConnection);
+    if IsGone(AConnection) then
+      Exit;
     LRequest := TQuicNetRequest.Create(TQuicNetRequestKind.AbandonPath, False);
     LRequest.Serial := AConnection.Serial;
     LRequest.Path := APath;
@@ -1529,8 +1538,8 @@ begin
     LRequest.Reason := System.Copy(AReason);
     FQueue.Enter;
     try
-      FQueue.CheckOpen;
-      CheckConnection(AConnection);
+      if IsGone(AConnection) then
+        Exit;
       // the calls after this one see the close, which the I/O thread carries out
       AConnection.Lost := True;
       AConnection.LostError := Default(TQuicConnectionError);
@@ -2025,6 +2034,7 @@ begin
         FQueue.CheckOpen;
         if AStream.Acknowledged then
           Exit(True);
+        CheckEpoch(AConnection, AStream);
         CheckConnection(AConnection);
         if AStream.StoppedByPeer then
         begin
@@ -2051,6 +2061,18 @@ begin
   end;
 end;
 
+function TQuicNetCore.IsGone(AConnection: TQuicNetConnectionState): Boolean;
+begin
+  Result := FQueue.Closing or AConnection.Lost;
+end;
+
+function TQuicNetCore.IsGone(AConnection: TQuicNetConnectionState;
+  AStream: TQuicNetStreamState): Boolean;
+begin
+  // a rejection of 0-RTT took the streams opened before it
+  Result := IsGone(AConnection) or (AStream.Epoch < AConnection.EarlyEpoch);
+end;
+
 procedure TQuicNetCore.Reset(AConnection: TQuicNetConnectionState;
   AStream: TQuicNetStreamState; AErrorCode: UInt64);
 begin
@@ -2059,7 +2081,8 @@ begin
     raise EQuicInvalidOperationException.CreateRes(@SNoSendPart);
   FQueue.Enter;
   try
-    PostSend(TQuicNetRequestKind.Reset, AConnection, AStream, AErrorCode);
+    if not IsGone(AConnection, AStream) then
+      PostSend(TQuicNetRequestKind.Reset, AConnection, AStream, AErrorCode);
     AStream.SendEnded := True;
     AStream.SendReset := True;
     // a writer waiting for room, and a WaitAcknowledged, end with the send part
@@ -2107,7 +2130,8 @@ begin
     raise EQuicInvalidOperationException.CreateRes(@SNoReceivePart);
   FQueue.Enter;
   try
-    PostSend(TQuicNetRequestKind.StopSending, AConnection, AStream, AErrorCode);
+    if not IsGone(AConnection, AStream) then
+      PostSend(TQuicNetRequestKind.StopSending, AConnection, AStream, AErrorCode);
     AStream.ReceiveStopped := True;
   finally
     FQueue.Leave;

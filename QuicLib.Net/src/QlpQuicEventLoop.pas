@@ -22,6 +22,7 @@ uses
   QlpConnectionPaths,
   QlpIQuicMonotonicClock,
   QlpQuicSystemMonotonicClock,
+  QlpQuicSystemTime,
   QlpIQuicEndpointDriver,
   QlpIQuicNetSocket,
   QlpQuicNetTypes;
@@ -110,8 +111,19 @@ type
     /// </summary>
     procedure RunOnce(AMaxWait: TQuicDuration);
     /// <summary>The first part of a pass: sends, waits as RunOnce does and hands over what
-    /// arrived. A host acts between the two parts to be ahead of the timers.</summary>
+    /// arrived. A host acts between the two parts to be ahead of the timers. The same as Send
+    /// and then ReceiveInput.</summary>
     procedure PollInput(AMaxWait: TQuicDuration);
+    /// <summary>Sends what the driver has to send, up to SendBatch datagrams. A host that takes
+    /// the driver's events here acts on what the send announced before the wait.</summary>
+    procedure Send;
+    /// <summary>Waits as RunOnce does and hands over what arrived, without sending
+    /// first.</summary>
+    procedure ReceiveInput(AMaxWait: TQuicDuration);
+    /// <summary>Sends until the driver has nothing left, waiting at most AMaxWait in all for a
+    /// socket that takes nothing; what is not sent by then stays held. For the end of a loop,
+    /// once no connection has more than a last datagram to send.</summary>
+    procedure Drain(AMaxWait: TQuicDuration);
     /// <summary>The second part of a pass: hands over the due timers and sends.</summary>
     procedure HandleTimeouts;
     /// <summary>The clock of the instants to pass to the driver and its connections.</summary>
@@ -370,12 +382,22 @@ begin
 end;
 
 procedure TQuicEventLoop.PollInput(AMaxWait: TQuicDuration);
+begin
+  Send;
+  ReceiveInput(AMaxWait);
+end;
+
+procedure TQuicEventLoop.Send;
+begin
+  Flush;
+end;
+
+procedure TQuicEventLoop.ReceiveInput(AMaxWait: TQuicDuration);
 var
   LWait: TQuicDuration;
   LDeadline, LNow: TQuicInstant;
   LWriteIndex: Int32;
 begin
-  Flush;
   LWait := AMaxWait;
   if LWait > MaxWait then
     LWait := MaxWait;
@@ -397,6 +419,25 @@ begin
     LWriteIndex := FSockets.IndexOf(FCarry.Local);
   FSockets.Wait(LWait, LWriteIndex, FReadable);
   Receive;
+end;
+
+procedure TQuicEventLoop.Drain(AMaxWait: TQuicDuration);
+var
+  LEndsAt, LNow: Int64;
+begin
+  // the system's clock: the wait for room is real time, whatever clock the connections run on
+  LEndsAt := TQuicSystemTime.MonotonicMicros + Int64(AMaxWait);
+  repeat
+    Flush;
+    if FMoreToSend then
+      Continue;
+    if FPendingCount = 0 then
+      Exit;
+    LNow := TQuicSystemTime.MonotonicMicros;
+    if LNow >= LEndsAt then
+      Exit;
+    FSockets.Wait(TQuicDuration(LEndsAt - LNow), FSockets.IndexOf(FPending.Local), FReadable);
+  until False;
 end;
 
 procedure TQuicEventLoop.HandleTimeouts;
