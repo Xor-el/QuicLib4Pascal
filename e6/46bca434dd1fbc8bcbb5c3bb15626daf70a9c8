@@ -1,0 +1,31 @@
+.github/workflows/ci/ppc64-sysn-guest-init.sh
+  s_58c2500f7bd9a9::t_bebe6299dc19b1 2-4,14
+.github/workflows/ci/ppc64-sysn-setup.sh
+  s_58c2500f7bd9a9::t_bebe6299dc19b1 39
+  s_58c2500f7bd9a9::t_c57424c5aeaaa9 1-38,40-54
+.github/workflows/make.yml
+  s_58c2500f7bd9a9::t_4a70bafded4cbc 19,499-540
+  s_58c2500f7bd9a9::t_df9c99b0883018 541-542
+.github/workflows/ci/shared/ppc64-net-up.c
+  s_58c2500f7bd9a9::t_c57424c5aeaaa9 1-91
+.github/workflows/ci/ppc64-sysn-run.sh
+  s_58c2500f7bd9a9::t_bebe6299dc19b1 5-12,18,23,27-29,33-49,55,57,65,67-70,72-89
+.github/workflows/ci/targets.json
+  s_58c2500f7bd9a9::t_528205cb5e31c0 4-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e646bca434dd1fbc8bcbb5c3bb15626daf70a9c8",
+  "prompts": {},
+  "sessions": {
+    "s_58c2500f7bd9a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e4ebf0d-4f7f-4aa1-af4b-bfefa3869c24",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
