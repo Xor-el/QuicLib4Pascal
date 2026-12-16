@@ -1,0 +1,46 @@
+QuicLib.Tests/src/QuicNetLoopbackTests.pas
+  s_58c2500f7bd9a9::t_9f180264e758d6 637,651,740
+  s_58c2500f7bd9a9::t_8573b6bfd79f24 1698-1702,1722
+.github/workflows/make.yml
+  s_58c2500f7bd9a9::t_09d0c2b8660d59 427-429,437-440,443,456-462
+  s_58c2500f7bd9a9::t_f899b8b703a1ae 463
+QuicLib.Tests/src/SupportQuicNet.pas
+  s_58c2500f7bd9a9::t_b4dae8861d2abd 870-871
+  s_58c2500f7bd9a9::t_9f180264e758d6 3288
+.github/workflows/ci/shared/ppc64-net-up.c
+  s_58c2500f7bd9a9::t_fc997111372b64 1-44,46-91
+  s_58c2500f7bd9a9::t_37c244afc9445f 45
+.github/workflows/ci/ppc64-be-images.env
+  s_58c2500f7bd9a9::t_fc997111372b64 3-5,7-8,10,14,16-21
+  s_58c2500f7bd9a9::t_37c244afc9445f 1,9,15
+.github/workflows/ci/ppc64-qemu-setup.sh
+  s_58c2500f7bd9a9::t_90b4f0eda392bc 71
+  s_58c2500f7bd9a9::t_37c244afc9445f 9-10,51-53,55-57,59-61,67-68,76-78,82-84,87-89
+  s_58c2500f7bd9a9::t_fc997111372b64 4-8,12-21,25-50,54,58,62-66,69-70,72-75,79-81,85-86,90-95
+  s_58c2500f7bd9a9::t_22301ac6075b27 11
+.github/workflows/ci/ppc64-be-build.sh
+  s_58c2500f7bd9a9::t_aab89d5308337d 9-11,83-88
+  s_58c2500f7bd9a9::t_37c244afc9445f 35,39,43,47,59,66,71,74
+  s_58c2500f7bd9a9::t_90b4f0eda392bc 4-8,12-13,19-23,25-34,36-38,40-42,44-46,48-53,55-58,60-64,67-70,72-73,78-82,89-91
+.github/workflows/ci/ppc64-be-guest-init.sh
+  s_58c2500f7bd9a9::t_37c244afc9445f 7-8,13
+  s_58c2500f7bd9a9::t_90b4f0eda392bc 1-6,9-12,14-24
+.github/workflows/install-fpc-lazarus.sh
+  s_58c2500f7bd9a9::t_0a414ea8d90846 180,210-211,260-261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2c49f860e5b69146065099a3b6a94c9d4f25988d",
+  "prompts": {},
+  "sessions": {
+    "s_58c2500f7bd9a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e4ebf0d-4f7f-4aa1-af4b-bfefa3869c24",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
