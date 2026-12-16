@@ -1,0 +1,38 @@
+.github/workflows/ci/ppc64-sysn-guest-init.sh
+  s_58c2500f7bd9a9::t_399693858d34a8 1-24
+.github/workflows/ci/ppc64-sysn-run.sh
+  s_58c2500f7bd9a9::t_399693858d34a8 1-89
+.github/workflows/make.yml
+  s_58c2500f7bd9a9::t_c91e2f9a1f2f68 457-460
+  s_58c2500f7bd9a9::t_399693858d34a8 451-456,461-494
+  s_58c2500f7bd9a9::t_186dbe6eba36c1 19
+  s_58c2500f7bd9a9::t_9cb5b1fe344c10 495
+.github/workflows/ci/ppc64-sys-setup.sh
+  s_58c2500f7bd9a9::t_399693858d34a8 5-64
+  s_58c2500f7bd9a9::t_471120e2e36dc5 1-4,65
+.github/workflows/ci/ppc64-sys-images.env
+  s_58c2500f7bd9a9::t_399693858d34a8 12-14
+  s_58c2500f7bd9a9::t_1e425b0e25f1a5 1-11,15-20
+.github/workflows/ci/shared/ppc64-net-up.c
+  s_58c2500f7bd9a9::t_399693858d34a8 1-91
+.github/workflows/ci/ppc64-sysn-setup.sh
+  s_58c2500f7bd9a9::t_399693858d34a8 1-54
+.github/workflows/ci/targets.json
+  s_58c2500f7bd9a9::t_399693858d34a8 4-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea4ee5e8f49f37083a9ed2a505b63f0299958bc1",
+  "prompts": {},
+  "sessions": {
+    "s_58c2500f7bd9a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e4ebf0d-4f7f-4aa1-af4b-bfefa3869c24",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
