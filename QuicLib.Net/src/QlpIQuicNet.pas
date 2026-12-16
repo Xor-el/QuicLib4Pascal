@@ -304,8 +304,8 @@ type
     /// by default). The server name is AHost without a trailing dot or a zone. ATimeoutMs is
     /// the whole budget, the lookup's time included, though the system resolver cannot be cut
     /// short. Raises EQuicNetResolveFailed when there is no address to try (nothing was
-    /// sent), whatever the host resolver raises (passed on), EQuicNetHandshakeTimeout,
-    /// EQuicNetConnectionLost (the first failure when every attempt failed; at once for a
+    /// sent), whatever the host resolver raises (passed on), EQuicNetHandshakeTimeout or
+    /// EQuicNetConnectionLost (when every attempt failed, the first failure; at once for a
     /// certificate this side refused), EQuicArgumentException for a server name the connection
     /// refuses, EQuicNotSupportedException when the crypto provider lacks an algorithm the
     /// connection needs, and EQuicNetClosed.

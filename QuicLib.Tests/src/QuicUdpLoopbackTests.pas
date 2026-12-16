@@ -328,6 +328,7 @@ type
     procedure TestABatchedReadOfNoRunsEndsThePass;
     procedure TestARunThatIsNotInTheBufferIsRefused;
     procedure TestAFloodOnOneSocketDoesNotHoldBackAnother;
+    procedure TestADrainReadsABatchedSocketInBatches;
   end;
 
   /// <summary>The socket sets: over one socket of any kind, and over UDP sockets.</summary>
@@ -1558,7 +1559,8 @@ type
 
   /// <summary>A memory socket that also reads in batches: the runs a test scripts, at most
   /// PerRead to a read, each at a place of its own in the buffer. It notes what each read
-  /// gave it.</summary>
+  /// gave it. With a BatchSize above 0 it refuses TryReceive, as a socket that joins received
+  /// datagrams does.</summary>
   TScriptedBatchSocket = class(TSupportQuicMemorySocket, IQuicDatagramSocket,
     IQuicBatchReceiveDatagramSocket)
   strict private
@@ -1575,6 +1577,8 @@ type
     /// <summary>A run of ALength bytes in datagrams of ASegmentSize; the bytes of the AIndex-th
     /// run are those of TQueuedDriver.Datagram(AIndex, ALength).</summary>
     procedure Script(ALength, ASegmentSize: Int32);
+    function TryReceive(const ABuffer: TBytes; out ALength: Int32; out ARemote: TQuicAddress;
+      out AInfo: TQuicDatagramInfo): Boolean;
     function BatchBufferSize: Int32;
     function TryReceiveBatch(const ABuffer: TBytes; var ARuns: array of TQuicReceivedRun;
       out ACount: Int32): Boolean;
@@ -1612,6 +1616,14 @@ begin
   LRun.Info.Ecn := TQuicEcn.Ect0;
   SetLength(FRuns, System.Length(FRuns) + 1);
   FRuns[High(FRuns)] := LRun;
+end;
+
+function TScriptedBatchSocket.TryReceive(const ABuffer: TBytes; out ALength: Int32;
+  out ARemote: TQuicAddress; out AInfo: TQuicDatagramInfo): Boolean;
+begin
+  if FBatchSize > 0 then
+    raise EQuicNotSupportedException.Create('read it with TryReceiveBatch');
+  Result := inherited TryReceive(ABuffer, ALength, ARemote, AInfo);
 end;
 
 function TScriptedBatchSocket.BatchBufferSize: Int32;
@@ -1717,6 +1729,35 @@ begin
     until LAt >= ARunLengths[LRun];
   end;
   CheckEquals(LIndex, System.Length(LDriver.Received), 'no datagram more');
+end;
+
+procedure TTestQuicEventLoopBatches.TestADrainReadsABatchedSocketInBatches;
+var
+  LSocket, LPeer: TSupportQuicMemorySocket;
+  LPeerSocket: IQuicDatagramSocket;
+  LData: TBytes;
+begin
+  // one datagram to send, which the socket has no room for, while others arrive
+  FreeAndNil(FLoop);
+  FDriver := TQueuedDriver.Create(TArray<Int32>.Create(1200),
+    TArray<TQuicAddress>.Create(TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 4433)),
+    TArray<TQuicAddress>.Create(TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 1000)),
+    TArray<TQuicEcn>.Create(TQuicEcn.Ect0));
+  FLoop := TQuicEventLoop.Create(FDriver,
+    TQuicSingleSocketSet.Create(FSocket) as IQuicDatagramSocketSet);
+  LSocket := FSocket as TScriptedBatchSocket;
+  LPeer := TSupportQuicMemorySocket.Create(
+    TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, ScriptedPort));
+  LPeerSocket := LPeer;
+  TSupportQuicMemorySocket.Join(LPeer, LSocket);
+  LSocket.SetWritable(False);
+  // what makes the wait report the socket readable
+  SetLength(LData, 32);
+  LPeer.TrySend(LData, 0, System.Length(LData), LSocket.LocalAddress, TQuicEcn.NotEct);
+  Script(900, 900);
+  FLoop.Drain(10000);
+  CheckTrue((FSocket as TScriptedBatchSocket).BatchReads > 0, 'read in batches');
+  CheckEquals(0, System.Length((FDriver as TQueuedDriver).Received), 'and dropped');
 end;
 
 procedure TTestQuicEventLoopBatches.TestARunIsHandedOverAsItsDatagrams;

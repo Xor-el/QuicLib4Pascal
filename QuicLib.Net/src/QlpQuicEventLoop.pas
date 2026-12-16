@@ -90,11 +90,10 @@ type
     // hands over the datagrams of a run; returns how many
     function Deliver(const ARun: TQuicReceivedRun): Int32;
     // one read of ASocket, at most AWanted datagrams where they are not joined; False when
-    // there was none, else ATaken came
-    function ReadFrom(AIndex, AWanted: Int32; out ATaken: Int32): Boolean;
-    procedure Receive;
-    // reads and drops one datagram of each socket the last wait found readable
-    procedure Discard;
+    // there was none, else ATaken came, handed over unless ADrop
+    function ReadFrom(AIndex, AWanted: Int32; ADrop: Boolean; out ATaken: Int32): Boolean;
+    // reads what the last wait found readable, up to a batch
+    procedure Receive(ADrop: Boolean);
   public
     /// <summary>A loop on the system's monotonic clock. Raises EQuicArgumentException for a nil
     /// argument.</summary>
@@ -306,7 +305,8 @@ begin
   until LAt >= ARun.Length;
 end;
 
-function TQuicEventLoop.ReadFrom(AIndex, AWanted: Int32; out ATaken: Int32): Boolean;
+function TQuicEventLoop.ReadFrom(AIndex, AWanted: Int32; ADrop: Boolean;
+  out ATaken: Int32): Boolean;
 var
   LBatched: IQuicBatchReceiveDatagramSocket;
   LSize, LCount, LLength, LI: Int32;
@@ -335,18 +335,22 @@ begin
       if (FRuns[LI].Offset < 0) or (FRuns[LI].Length < 0) or (FRuns[LI].SegmentSize < 0) or
         (FRuns[LI].Offset > System.Length(FReceiveBuffer) - FRuns[LI].Length) then
         raise EQuicArgumentException.CreateRes(@SBadRuns);
-      Inc(ATaken, Deliver(FRuns[LI]));
+      if ADrop then
+        Inc(ATaken)
+      else
+        Inc(ATaken, Deliver(FRuns[LI]));
     end;
     Exit(True);
   end;
   if not FSockets.Socket(AIndex).TryReceive(FReceiveBuffer, LLength, LRemote, LInfo) then
     Exit(False);
-  FDriver.HandleDatagram(FClock.Now, LInfo, FReceiveBuffer, 0, LLength);
+  if not ADrop then
+    FDriver.HandleDatagram(FClock.Now, LInfo, FReceiveBuffer, 0, LLength);
   ATaken := 1;
   Result := True;
 end;
 
-procedure TQuicEventLoop.Receive;
+procedure TQuicEventLoop.Receive(ADrop: Boolean);
 var
   LI, LStep, LCount, LTaken, LRead: Int32;
   LTookOne: Boolean;
@@ -362,7 +366,7 @@ begin
       LI := (FNextSocket + LStep) mod LCount;
       if not FReadable[LI] then
         Continue;
-      if not ReadFrom(LI, ReceiveBatch - LTaken, LRead) then
+      if not ReadFrom(LI, ReceiveBatch - LTaken, ADrop, LRead) then
       begin
         FReadable[LI] := False;
         Continue;
@@ -421,18 +425,7 @@ begin
   else if FCarried then
     LWriteIndex := FSockets.IndexOf(FCarry.Local);
   FSockets.Wait(LWait, LWriteIndex, FReadable);
-  Receive;
-end;
-
-procedure TQuicEventLoop.Discard;
-var
-  LI, LLength: Int32;
-  LRemote: TQuicAddress;
-  LInfo: TQuicDatagramInfo;
-begin
-  for LI := 0 to High(FReadable) do
-    if FReadable[LI] then
-      FSockets.Socket(LI).TryReceive(FReceiveBuffer, LLength, LRemote, LInfo);
+  Receive(False);
 end;
 
 procedure TQuicEventLoop.Drain(AMaxWait: TQuicDuration);
@@ -452,7 +445,7 @@ begin
       Exit;
     FSockets.Wait(TQuicDuration(LEndsAt - LNow), FSockets.IndexOf(FPending.Local), FReadable);
     // a datagram left unread would end every wait at once
-    Discard;
+    Receive(True);
   until False;
 end;
 
