@@ -1049,7 +1049,13 @@ begin
   CheckEqualsInt64(LWindow, FPair.Client.Info.CongestionWindow, 'the window of the path');
   CheckEqualsInt64(LRtt, FPair.Client.Info.SmoothedRtt, 'its estimate');
   CheckEquals(LSize, FPair.Client.Info.MaxUdpPayloadSize, 'its size');
-  CheckEquals('capable', LastEcnPhase, 'and what it showed of ECN');
+  // ECN is not taken over: the path is tested again (RFC 9000 13.4.2.2)
+  CheckEquals('testing', LastEcnPhase, 'ECN is tried again on the path returned to');
+  CheckTrue(FPair.Transfer(TQuicSide.Client, TSupportQuicPair.Pattern(20000, 2), 20000000),
+    'another transfer');
+  // the acknowledgments of it arrive
+  FPair.RunFor(1000000);
+  CheckEquals('capable', LastEcnPhase, 'and validates');
 end;
 
 procedure TTestQuicClientMigration.TestAMoveOfThePortAloneKeepsThePathState;

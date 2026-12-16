@@ -90,7 +90,8 @@ type
     // hands over the datagrams of a run; returns how many
     function Deliver(const ARun: TQuicReceivedRun): Int32;
     // one read of ASocket, at most AWanted datagrams where they are not joined; False when
-    // there was none, else ATaken came, handed over unless ADrop
+    // there was none, else ATaken came: handed over, or with ADrop dropped and counted by
+    // the run
     function ReadFrom(AIndex, AWanted: Int32; ADrop: Boolean; out ATaken: Int32): Boolean;
     // reads what the last wait found readable, up to a batch
     procedure Receive(ADrop: Boolean);

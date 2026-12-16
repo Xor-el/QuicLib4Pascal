@@ -275,10 +275,10 @@ type
     FOriginalInitial: TCandidateKeys;
     FLoss: TLossDetector;
     FRate: TDeliveryRateEstimator;
-    // ECN (RFC 9000 13.4): the validation, what it was on the path left behind, the codepoint of
-    // the datagram being built and of the one being read, and the state last traced
+    // ECN (RFC 9000 13.4): the validation, whether it had failed on the path left behind, the
+    // codepoint of the datagram being built and of the one being read, and the state last traced
     FEcn: TEcnValidator;
-    FPreviousEcn: TEcnPathState;
+    FPreviousEcnFailed: Boolean;
     FOutEcn, FDatagramEcn: TQuicEcn;
     FEcnTraced: TQuicEcnPhase;
     // the metrics last traced, and the 1-RTT key updates made
@@ -2766,8 +2766,13 @@ begin
   LCounts.Ce := AFrame.Ce;
   // a rise that comes with no packet newly acknowledged, or one of a path left, is not a
   // congestion event of this one: the packet it is about is gone, or is not the path's
-  if FEcn.OnAck(ASpace, AFrame.HasEcnCounts, LCounts, LOutcome.NewlyAckedMarked,
-    LOutcome.LargestNewMark, LOutcome.LargestIncreased) and
+  for LI := 0 to FLoss.AckedCount - 1 do
+  begin
+    LPacket := FLoss.Acked(LI);
+    if LPacket.EcnMark > 0 then
+      FEcn.OnMarkedAcked(LPacket.EcnMark);
+  end;
+  if FEcn.OnAck(ASpace, AFrame.HasEcnCounts, LCounts, LOutcome.LargestIncreased) and
     LOutcome.LargestOnPath then
   begin
     Inc(FStats.CongestionEvents);
@@ -5314,7 +5319,7 @@ var
   LReturn: Boolean;
   LSaved: ICongestionController;
   LState: TRttState;
-  LSavedEcn: TEcnPathState;
+  LEcnFailed: Boolean;
   LLeft: TQuicPath;
   LSequence: UInt64;
   LKeep, LPreferred: Boolean;
@@ -5385,15 +5390,15 @@ begin
     FLoss.Rtt.Restore(FPreviousRtt);
     LPtoCount := FLoss.PtoCount;
     FLoss.PtoCount := FPreviousPtoCount;
-    FEcn.SavePath(LSavedEcn);
-    FEcn.RestorePath(FPreviousEcn);
+    LEcnFailed := FEcn.State = TQuicEcnState.Failed;
+    FEcn.Revisit(FPreviousEcnFailed);
     // the path just left was validated, so it is kept in turn, with its state
     if LOutcome.ChallengePrevious then
     begin
       FPreviousController := LSaved;
       FPreviousRtt := LState;
       FPreviousPtoCount := LPtoCount;
-      FPreviousEcn := LSavedEcn;
+      FPreviousEcnFailed := LEcnFailed;
     end;
     BeginPathGeneration(ANow, False);
   end
@@ -5407,7 +5412,7 @@ begin
       FPreviousController := FController;
       FLoss.Rtt.Save(FPreviousRtt);
       FPreviousPtoCount := FLoss.PtoCount;
-      FEcn.SavePath(FPreviousEcn);
+      FPreviousEcnFailed := FEcn.State = TQuicEcnState.Failed;
     end;
     if LOutcome.IpChanged then
     begin
@@ -5494,7 +5499,7 @@ begin
   FPreviousController := nil;
   FLoss.Rtt.Restore(FPreviousRtt);
   FLoss.PtoCount := FPreviousPtoCount;
-  FEcn.RestorePath(FPreviousEcn);
+  FEcn.Revisit(FPreviousEcnFailed);
   if FSink <> nil then
     TraceEcn(ANow);
   BeginPathGeneration(ANow, False);

@@ -423,8 +423,6 @@ begin
   Result.RttSampled := False;
   Result.PersistentCongestion := False;
   Result.LargestIncreased := False;
-  Result.NewlyAckedMarked := 0;
-  Result.LargestNewMark := 0;
   Result.LargestSentAt := 0;
   Result.LargestOnPath := False;
   LSent := FSent[AAck.Space];
@@ -443,13 +441,6 @@ begin
   TakeAcked(LSent, AAck, Result.Ack);
   if FAckedCount = 0 then
     Exit;
-  for LI := 0 to FAckedCount - 1 do
-    if FAcked[LI].EcnMark > 0 then
-    begin
-      Inc(Result.NewlyAckedMarked);
-      if FAcked[LI].EcnMark > Result.LargestNewMark then
-        Result.LargestNewMark := FAcked[LI].EcnMark;
-    end;
   Result.LargestSentAt := FAcked[FAckedCount - 1].TimeSent;
   Result.LargestOnPath := (FAcked[FAckedCount - 1].PathGeneration = FGeneration) and
     not FAcked[FAckedCount - 1].OffPath;
