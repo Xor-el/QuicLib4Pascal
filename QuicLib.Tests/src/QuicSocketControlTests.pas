@@ -29,12 +29,12 @@ uses
 
 type
   /// <summary>
-  /// The control message that carries the TOS or traffic class, built and read for every layout a
-  /// C library has, whatever this host is: a cmsg_len of 4 or 8 bytes with data aligned to 4 or
-  /// 8 (Linux and Windows 64-bit: 8 and 8; Linux and Windows 32-bit, macOS and Solaris: 4 and 4;
-  /// the BSDs on 64-bit: 4 and 8). Each message is also laid out here by hand, byte by byte as
-  /// the headers say, and what a C library makes of a short, cut or odd message is tried as
-  /// bytes.
+  /// The control message that carries the TOS or traffic class, built and read for every layout
+  /// a C library has, whatever this host is: a cmsg_len of 4 or 8 bytes with data aligned to 4
+  /// or 8 (Linux and Windows 64-bit: 8 and 8; Linux and Windows 32-bit, macOS and Solaris: 4
+  /// and 4; the BSDs on 64-bit: 4 and 8). Each message is also laid out here by hand, byte by
+  /// byte as the headers say, and what a C library makes of a short, cut or odd message is
+  /// tried as bytes.
   /// </summary>
   TTestQuicSocketControl = class(TQuicLibTestCaseBase)
   strict private

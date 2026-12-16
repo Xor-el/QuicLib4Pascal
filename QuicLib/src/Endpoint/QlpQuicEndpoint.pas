@@ -120,7 +120,7 @@ type
 
   // one undecided first Initial. Its host holds it; its endpoint lists it, without holding it,
   // while it is undecided, and it takes itself out of that list when its host releases it. That
-  // release is a call on its endpoint (04, Incoming decisions)
+  // release is a call on its endpoint
   TQuicIncoming = class sealed(TInterfacedObject, IQuicIncoming)
   strict private
   var

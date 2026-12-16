@@ -21,7 +21,6 @@ uses
   SysUtils,
   Classes,
   SyncObjs,
-  QlpQuicCommonTypes,
   QlpQuicConnectionTypes,
   QlpQuicStreamId,
   QlpQuicNetExceptions,
@@ -78,9 +77,9 @@ type
     /// file, so that a peer that takes nothing cannot hold the thread.</summary>
     constructor Create(const AConnection: IQuicNetConnection; const AWwwDir: string;
       ABudget: TQuicInteropFileBudget; AWriteMs: Int32 = DefaultWriteMs);
-    /// <summary>Serves until the connection is lost. An error ends this connection alone, with an
-    /// application close: False then, with AWhy saying what went wrong. A write that the stream's
-    /// send buffer stays full for AWriteMs is such an error.</summary>
+    /// <summary>Serves until the connection is lost. An error ends this connection alone, with
+    /// an application close: False then, with AWhy saying what went wrong. A write that the
+    /// stream's send buffer stays full for AWriteMs is such an error.</summary>
     function Serve(out AWhy: string): Boolean;
     property FilesServed: Int32 read FFilesServed;
   end;

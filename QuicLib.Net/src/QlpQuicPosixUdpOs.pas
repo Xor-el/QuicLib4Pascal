@@ -265,11 +265,11 @@ type
     /// there (Linux, Android, NetBSD, OpenBSD and Oracle Solaris).</summary>
     class function ReceiveMessages: Int32; static;
     /// <summary>
-    /// Reads up to AWanted messages, message i into ASlotSize bytes of ABuffer at i * ASlotSize,
-    /// its source into AAddresses[i], its control data into AControls[i] and its sizes into
-    /// AReads[i]; ACount came, at most ReceiveMessages. ABuffer holds ASlotSize bytes for each
-    /// wanted message, and there are as many of the others. 0 with an ACount of at least 1, else
-    /// the error and an ACount of 0.
+    /// Reads up to AWanted messages, message i into ASlotSize bytes of ABuffer at i *
+    /// ASlotSize, its source into AAddresses[i], its control data into AControls[i] and its
+    /// sizes into AReads[i]; ACount came, at most ReceiveMessages. ABuffer holds ASlotSize
+    /// bytes for each wanted message, and there are as many of the others. 0 with an ACount of
+    /// at least 1, else the error and an ACount of 0.
     /// </summary>
     class function ReceiveBatch(AHandle: TQuicPosixUdpHandle; const ABuffer: TBytes;
       ASlotSize: Int32; const AAddresses, AControls: TArray<TBytes>; AWanted: Int32;
@@ -306,6 +306,12 @@ type
     class function LookupErrorText(AError: Int32): string; static;
     /// <summary>True for a receive error that concerns one datagram or one path.</summary>
     class function IsTransientReceiveError(AError: Int32): Boolean; static;
+    /// <summary>The error of a network reported unreachable.</summary>
+    class function NetworkUnreachableError: Int32; static;
+    /// <summary>The error of a host reported unreachable.</summary>
+    class function HostUnreachableError: Int32; static;
+    /// <summary>The error of a handle that is no socket.</summary>
+    class function NotSocketError: Int32; static;
     /// <summary>Waits at most ATimeoutUs for one of AHandles to be readable, or that at
     /// AWriteIndex (-1 for none) writable, or for AWake to be readable. AReady, as long as
     /// AHandles, is True for each that is ready: readable, failed or, at AWriteIndex, writable.
@@ -346,6 +352,9 @@ const
   ErrConnReset = ESysECONNRESET;
   ErrConnRefused = ESysECONNREFUSED;
   ErrNetReset = ESysENETRESET;
+  ErrNetUnreachable = ESysENETUNREACH;
+  ErrHostUnreachable = ESysEHOSTUNREACH;
+  ErrNotSocket = ESysENOTSOCK;
   ErrMessageSize = ESysEMSGSIZE;
   ErrNoProtocolOption = ESysENOPROTOOPT;
   ErrNotSupported = ESysEOPNOTSUPP;
@@ -360,6 +369,9 @@ const
   ErrConnReset = ECONNRESET;
   ErrConnRefused = ECONNREFUSED;
   ErrNetReset = ENETRESET;
+  ErrNetUnreachable = ENETUNREACH;
+  ErrHostUnreachable = EHOSTUNREACH;
+  ErrNotSocket = ENOTSOCK;
   ErrMessageSize = EMSGSIZE;
   ErrNoProtocolOption = ENOPROTOOPT;
   ErrNotSupported = EOPNOTSUPP;
@@ -1204,7 +1216,23 @@ end;
 class function TQuicPosixUdpOs.IsTransientReceiveError(AError: Int32): Boolean;
 begin
   Result := (AError = ErrConnReset) or (AError = ErrConnRefused) or
-    (AError = ErrNetReset) or (AError = ErrMessageSize);
+    (AError = ErrNetReset) or (AError = ErrMessageSize) or (AError = ErrNetUnreachable) or
+    (AError = ErrHostUnreachable);
+end;
+
+class function TQuicPosixUdpOs.NetworkUnreachableError: Int32;
+begin
+  Result := ErrNetUnreachable;
+end;
+
+class function TQuicPosixUdpOs.HostUnreachableError: Int32;
+begin
+  Result := ErrHostUnreachable;
+end;
+
+class function TQuicPosixUdpOs.NotSocketError: Int32;
+begin
+  Result := ErrNotSocket;
 end;
 
 class function TQuicPosixUdpOs.Wait(const AHandles: array of TQuicPosixUdpHandle;

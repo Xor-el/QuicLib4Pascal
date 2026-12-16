@@ -18,9 +18,7 @@ interface
 uses
   SysUtils,
   QlpQuicCommonTypes,
-  QlpQuicPacketHeader,
-  QlpQuicConnectionTypes,
-  QlpEcnValidator;
+  QlpQuicConnectionTypes;
 
 type
   TQuicTraceEventKind = (ConnectionStarted, VersionChosen, ParametersSet, PacketSent,

@@ -1,3 +1,14 @@
+{ *********************************************************************************** }
+{ *                                 QuicLib Library                                 * }
+{ *                          Author - Ugochukwu Mmaduekwe                           * }
+{ *                  Github Repository <https://github.com/Xor-el>                  * }
+{ *                                                                                 * }
+{ *  Distributed under the MIT software license, see the accompanying file LICENSE  * }
+{ *          or visit http://www.opensource.org/licenses/mit-license.php.           * }
+{ * ******************************************************************************* * }
+
+(* &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&& *)
+
 unit SupportQuicTls;
 
 interface
@@ -49,8 +60,8 @@ uses
   SupportQuicResourceLoader;
 
 type
-  /// <summary>TLS 1.3 configurations and credentials from Data/Certs for the suites that run the
-  /// default TLS backend.</summary>
+  /// <summary>TLS 1.3 configurations and credentials from Data/Certs for the suites that run
+  /// the default TLS backend.</summary>
   TSupportQuicTls = class sealed(TObject)
   public
     const
@@ -117,8 +128,8 @@ type
     /// </summary>
     class function HelloRetryEarlyDataSetup(
       out ARetryServer: IQuicTlsServerFactory): TSupportQuicSetup; static;
-    /// <summary>A live revocation checker whose every fetch fails, so it never obtains a status.
-    /// The caller frees it.</summary>
+    /// <summary>A live revocation checker whose every fetch fails, so it never obtains a
+    /// status. The caller frees it.</summary>
     class function UnreachableLiveRevocation(
       APosture: TRevocationPosture): TLiveRevocationChecker; static;
   end;

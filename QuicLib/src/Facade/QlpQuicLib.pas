@@ -96,8 +96,8 @@ type
       const AAlpn: TArray<string>; const AOptions: TQuicLibOptions): TQuicServerSetup;
       overload; static;
     /// <summary>A TlsLib resolver as a QuicLib one, which frees AOwner, the object behind the
-    /// method, with its last reference. Raises EQuicArgumentException for a nil argument; AOwner
-    /// is then not freed.</summary>
+    /// method, with its last reference. Raises EQuicArgumentException for a nil argument;
+    /// AOwner is then not freed.</summary>
     class function VerdictResolver(const AResolver: TCertificateVerdictResolver;
       const AOwner: TObject): IQuicPeerVerdictResolver; overload; static;
     /// <summary>The same without an owner: the object behind the method must outlive every

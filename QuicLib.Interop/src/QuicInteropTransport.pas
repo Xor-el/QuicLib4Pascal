@@ -18,7 +18,6 @@ interface
 
 uses
   SysUtils,
-  QlpQuicCommonTypes,
   QlpICongestionController,
   QlpBbrController,
   QlpIQuicConfig,
@@ -39,8 +38,8 @@ type
     /// 250 ms is a quarter of the rebind delay, so the probe follows a rebind well within the
     /// transfer, and 1/120 of the 30 s idle timeout of the endpoint. A transfer in progress
     /// never lets the timer run out, so the cells that keep a connection busy send none, and a
-    /// PING is a few dozen bytes where it does run, which matters only to the 1-RTT byte limit of
-    /// the zerortt cell.
+    /// PING is a few dozen bytes where it does run, which matters only to the 1-RTT byte limit
+    /// of the zerortt cell.
     /// </summary>
     KeepAliveIntervalMs = UInt64(250);
     /// <summary>The transport settings of both roles, as a builder to take more: the library's

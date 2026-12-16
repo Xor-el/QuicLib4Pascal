@@ -20,9 +20,9 @@ uses
 
 type
   /// <summary>
-  /// A set of integers kept as spans from Start up to Finish, ascending, apart and not touching.
-  /// Adding or removing at either end is cheap; in the middle it moves up to half the spans.
-  /// Single-threaded.
+  /// A set of integers kept as spans from Start up to Finish, ascending, apart and not
+  /// touching. Adding or removing at either end is cheap; in the middle it moves up to half the
+  /// spans. Single-threaded.
   /// </summary>
   TSpanSet = class sealed(TObject)
   strict private

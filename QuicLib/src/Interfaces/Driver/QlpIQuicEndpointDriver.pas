@@ -27,9 +27,9 @@ uses
 type
   /// <summary>
   /// An endpoint and its connections without any I/O: the host feeds it datagrams and expiries,
-  /// and takes datagrams, the next deadline and events. It passes the events between the endpoint
-  /// and the connections. A host may keep a connection and use its application calls at any
-  /// time: what it queues goes out at the next PollTransmit. The driver alone pumps it.
+  /// and takes datagrams, the next deadline and events. It passes the events between the
+  /// endpoint and the connections. A host may keep a connection and use its application calls
+  /// at any time: what it queues goes out at the next PollTransmit. The driver alone pumps it.
   /// Single-threaded, connections included.
   /// </summary>
   IQuicEndpointDriver = interface(IInterface)
@@ -55,8 +55,9 @@ type
     function Connect(ANow: TQuicInstant; const AConfig: IQuicClientConfig;
       const ALocal, ARemote: TQuicAddress; const AServerName: string;
       out AHandle: TQuicConnectionHandle): IQuicConnection;
-    /// <summary>False once the connection under AHandle has drained and gone. The handle is given
-    /// to a later connection only after the host has taken every event under it.</summary>
+    /// <summary>False once the connection under AHandle has drained and gone. The handle is
+    /// given to a later connection only after the host has taken every event under
+    /// it.</summary>
     function TryGetConnection(AHandle: TQuicConnectionHandle;
       out AConnection: IQuicConnection): Boolean;
   end;

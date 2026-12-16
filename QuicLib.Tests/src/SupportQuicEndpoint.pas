@@ -108,8 +108,8 @@ type
 
   /// <summary>
   /// An endpoint with its connections, driven by hand as a sans-IO host would: verdicts are
-  /// applied, endpoint events pass both ways, and what is sent goes onto the network. It accepts
-  /// every incoming unless told not to.
+  /// applied, endpoint events pass both ways, and what is sent goes onto the network. It
+  /// accepts every incoming unless told not to.
   /// </summary>
   TSupportQuicHost = class(TObject)
   strict private
@@ -246,9 +246,9 @@ type
     class function Short(const ADcid: TBytes; ASize: Int32): TBytes; static;
     /// <summary>A connection ID of eight bytes made from AValue.</summary>
     class function Cid(AValue: UInt32): TBytes; static;
-    /// <summary>The error code of the CONNECTION_CLOSE in a server's version 1 Initial answering
-    /// a client whose first Destination Connection ID was ADcid; High(UInt64) when there is
-    /// none.</summary>
+    /// <summary>The error code of the CONNECTION_CLOSE in a server's version 1 Initial
+    /// answering a client whose first Destination Connection ID was ADcid; High(UInt64) when
+    /// there is none.</summary>
     class function CloseCode(const ACrypto: IQuicCryptoProvider; const APacket,
       ADcid: TBytes): UInt64; static;
   end;

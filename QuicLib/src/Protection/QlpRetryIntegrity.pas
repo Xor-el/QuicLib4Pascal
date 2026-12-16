@@ -35,8 +35,8 @@ type
     /// AOriginalDcid.</summary>
     class function ComputeTag(const AProvider: IQuicCryptoProvider; AVersion: UInt32;
       const AOriginalDcid, ARetryWithoutTag: TBytes): TBytes; static;
-    /// <summary>Whether ARetryPacket ends in the right tag, compared in constant time. False for
-    /// an unsupported version or a packet shorter than a tag.</summary>
+    /// <summary>Whether ARetryPacket ends in the right tag, compared in constant time. False
+    /// for an unsupported version or a packet shorter than a tag.</summary>
     class function Verify(const AProvider: IQuicCryptoProvider; AVersion: UInt32;
       const AOriginalDcid, ARetryPacket: TBytes): Boolean; static;
   end;

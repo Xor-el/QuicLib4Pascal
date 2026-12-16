@@ -84,6 +84,7 @@ type
     procedure TearDown; override;
   published
     procedure TestZeroRttDataArrivesBeforeTheHandshakeCompletes;
+    procedure TestAnInitialAcknowledgmentWaitsForTheWindow;
     procedure TestZeroRttComesRightAfterTheInitialPacketOfADatagram;
     procedure TestZeroRttOverALossyLink;
     procedure TestAZeroRttPacketLostAfterTheHandshakeIsTracedAsOne;
@@ -205,6 +206,38 @@ begin
   CheckEqualsUInt64(0, UInt64(FPair.Client.Info.BytesInFlight), 'all acknowledged');
   CheckTrue(FPair.Transfer(TQuicSide.Client, TSupportQuicPair.Pattern(20000, 1), 5000000),
     'then 1-RTT data');
+end;
+
+procedure TTestQuicZeroRtt.TestAnInitialAcknowledgmentWaitsForTheWindow;
+var
+  LFrames: TArray<TQuicFrame>;
+  LFrame: TQuicFrame;
+  LI, LSent: Int32;
+  LAcknowledged: Boolean;
+begin
+  NewMockPair(0);
+  Resume;
+  SendEarly(TSupportQuicPair.Pattern(100000, 9));
+  FPair.Link.Block(TQuicSide.Server, True);
+  FPair.RunFor(100000);
+  CheckTrue(FPair.Client.Info.BytesInFlight + 1200 > FPair.Client.Info.CongestionWindow,
+    'the window is full');
+  LSent := FPair.SentCount;
+  // an Initial packet of the server that elicits an acknowledgment and frees no room
+  SetLength(LFrames, 1);
+  LFrames[0] := TSupportQuicWire.Frame(TQuicFrameKind.Ping);
+  FPair.Deliver(TQuicSide.Client, TSupportQuicWire.Forge(TQuicSide.Client,
+    TQuicPacketType.Initial, 0, LFrames, nil, 1200));
+  FPair.Flush;
+  CheckEquals(LSent, FPair.SentCount, 'no acknowledgment beyond the window');
+  // the probe timeout stays armed, and its probe carries the acknowledgment
+  FPair.RunFor(2000000);
+  LAcknowledged := False;
+  for LI := LSent to FPair.SentCount - 1 do
+    LAcknowledged := LAcknowledged or TSupportQuicWire.TryFind(TSupportQuicWire.Parse(
+      FPair.Sent(LI).Data, TQuicSide.Server), TQuicPacketType.Initial, TQuicFrameKind.Ack,
+      LFrame);
+  CheckTrue(LAcknowledged, 'sent with a probe');
 end;
 
 procedure TTestQuicZeroRtt.TestZeroRttOverALossyLink;

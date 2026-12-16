@@ -20,9 +20,9 @@ uses
   QlpQuicConnectionTypes;
 
 type
-  /// <summary>The unreliable datagrams of a connection (RFC 9221). They are never sent again and
-  /// may be dropped on either side. On a server they can arrive in 0-RTT, and so be replayed
-  /// (RFC 9001 9.2).</summary>
+  /// <summary>The unreliable datagrams of a connection (RFC 9221). They are never sent again
+  /// and may be dropped on either side. On a server they can arrive in 0-RTT, and so be
+  /// replayed (RFC 9001 9.2).</summary>
   IQuicDatagrams = interface(IInterface)
     ['{47F1C9D2-8A60-4B35-A3E7-0D5B91C6E248}']
     /// <summary>The largest payload TrySend takes: -1 while the peer has not enabled datagrams,
@@ -38,13 +38,14 @@ type
     /// application that wants a size that never changes sizes its datagrams to
     /// GuaranteedMaxSize.</summary>
     function MaxSize: Int32;
-    /// <summary>Queues a copy. Queued; NotSupportedByPeer when MaxSize is -1; TooLarge; QueueFull
-    /// when the send buffer is full, and a DatagramsUnblocked event follows once there is room;
-    /// Closed. Raises EQuicArgumentException for a span outside AData.</summary>
+    /// <summary>Queues a copy. Queued; NotSupportedByPeer when MaxSize is -1; TooLarge;
+    /// QueueFull when the send buffer is full, and a DatagramsUnblocked event follows once
+    /// there is room; Closed. Raises EQuicArgumentException for a span outside AData.</summary>
     function TrySend(const AData: TBytes; AOffset, ALength: Int32): TQuicDatagramSendResult;
     /// <summary>The oldest datagram received, handed over; False when none is left. The oldest
     /// are dropped when the receive buffer is full. A datagram received before a close stays
-    /// readable.</summary>
+    /// readable. The DatagramReceived event is raised only for one that arrives while none
+    /// waits, so call this until it is False.</summary>
     function TryReceive(out AData: TBytes): Boolean;
   end;
 

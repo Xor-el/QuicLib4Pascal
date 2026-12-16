@@ -22,9 +22,9 @@ uses
   QlpQuicConnectionTypes;
 
 type
-  /// <summary>What became of a datagram given to a socket. WouldBlock: nothing was sent, and the
-  /// same datagram may go once the socket is writable. Dropped: the send failed and the datagram
-  /// is lost, as it may be anywhere on the path.</summary>
+  /// <summary>What became of a datagram given to a socket. WouldBlock: nothing was sent, and
+  /// the same datagram may go once the socket is writable. Dropped: the send failed and the
+  /// datagram is lost, as it may be anywhere on the path.</summary>
   TQuicDatagramSendStatus = (Sent, WouldBlock, Dropped);
 
   /// <summary>MayFragmentIpv4: the IPv4 don't-fragment option could not be set, on an IPv4
@@ -75,8 +75,8 @@ type
   /// const.</summary>
   TQuicNetEarlyStream = record
     Direction: TQuicStreamDirection;
-    /// <summary>All of it is taken, outside TQuicNetLimits.MaxUnsentPerStream; what the core has
-    /// not taken counts against it for a later Write.</summary>
+    /// <summary>All of it is taken, outside TQuicNetLimits.MaxUnsentPerStream; what the core
+    /// has not taken counts against it for a later Write.</summary>
     Data: TBytes;
     /// <summary>Whether the send part ends after Data.</summary>
     Finish: Boolean;
@@ -96,9 +96,9 @@ type
     DefaultMaxPendingVerdicts = 32;
     DefaultMaxUnsentDatagramBytes = 65536;
     DefaultMaxReceivedDatagramBytes = 1048576;
-    /// <summary>The least either datagram bound may be: for sending, one datagram of the largest
-    /// size and its charge, rounded up. A datagram received may be larger than a bound, which then
-    /// drops it and counts it.</summary>
+    /// <summary>The least either datagram bound may be: for sending, one datagram of the
+    /// largest size and its charge, rounded up. A datagram received may be larger than a bound,
+    /// which then drops it and counts it.</summary>
     MinDatagramBytes = 4096;
   public var
     /// <summary>The events kept for TryNextEvent per connection, at least 1; beyond it the
@@ -109,28 +109,32 @@ type
     /// client whose address is not validated is sent a Retry first (RFC 9000 8.1.2), so that
     /// senders that spoof their address cannot take the rest. Of those still handshaking, at
     /// most an eighth of it (rounded down, at least 1) may come from one validated source: an
-    /// IPv4 address, or the first 64 bits of an IPv6 one; further ones are refused. This makes
-    /// it costlier to take every place, not impossible: a sender with enough addresses still
-    /// can, and clients behind one translated address share its places.</summary>
+    /// IPv4 address, or the first 64 bits of an IPv6 one; further ones are refused. A
+    /// handshake closed or failed before TryAccept could offer it keeps its place, and its
+    /// source's, until its closing or draining period is over, about three probe timeouts
+    /// (RFC 9000 10.2), so closing at once frees neither. This makes it costlier to take every
+    /// place, not impossible: a sender with enough addresses still can, and clients behind one
+    /// translated address share its places.</summary>
     AcceptBacklog: Int32;
     /// <summary>The time in milliseconds, from when a server takes a connection, in which its
     /// handshake must complete, a peer certificate verdict included; else the server closes it
     /// as Close with error code 0 does (before the handshake is confirmed the peer sees
-    /// APPLICATION_ERROR), which frees its place in AcceptBacklog. A connection already offered
-    /// by TryAccept keeps its place until it is taken. At least 0; 0 leaves only the idle
-    /// timeout. A connection keeps the value it was taken with. A client does not use it:
-    /// Connect has a timeout of its own. Under heavy loss the probe backoff of a handshake can
-    /// outlast the default; a server that expects such paths raises it.</summary>
+    /// APPLICATION_ERROR), and its place in AcceptBacklog is free once its closing period is
+    /// over. A connection already offered by TryAccept keeps its place until it is taken. At
+    /// least 0; 0 leaves only the idle timeout. A connection keeps the value it was taken with.
+    /// A client does not use it: Connect has a timeout of its own. Under heavy loss the probe
+    /// backoff of a handshake can outlast the default; a server that expects such paths raises
+    /// it.</summary>
     HandshakeTimeoutMs: Int32;
     /// <summary>The bytes of one stream that Write has taken and the core has not yet taken,
-    /// whether still on their way to the I/O thread or refused for lack of the peer's credit; at
-    /// least 1. Write waits only while they are this many. So much is held in memory for every
-    /// stream whose writer runs ahead, DefaultMaxUnsentPerStream (1 MiB) unless changed, beside
-    /// what the core keeps of all streams until the peer acknowledges it
-    /// (IQuicTransportConfig.SendBufferLimit); the array a Write handed over is kept whole until
-    /// its last byte is acknowledged. A process that writes many streams at once and cannot
-    /// spare that lowers it; a small value keeps a writer from running far ahead of the I/O
-    /// thread, which lowers the rate of a fast transfer.</summary>
+    /// whether still on their way to the I/O thread or refused for lack of the peer's credit;
+    /// at least 1. Write waits only while they are this many. So much is held in memory for
+    /// every stream whose writer runs ahead, DefaultMaxUnsentPerStream (1 MiB) unless changed,
+    /// beside what the core keeps of all streams until the peer acknowledges it
+    /// (IQuicTransportConfig.SendBufferLimit); the array a Write handed over is kept whole
+    /// until its last byte is acknowledged. A process that writes many streams at once and
+    /// cannot spare that lowers it; a small value keeps a writer from running far ahead of the
+    /// I/O thread, which lowers the rate of a fast transfer.</summary>
     MaxUnsentPerStream: Int32;
     /// <summary>The threads that decide peer certificates at once, at least 1.</summary>
     MaxConcurrentVerdicts: Int32;
@@ -209,7 +213,7 @@ type
     DroppedEvents: Int64;
     /// <summary>The datagrams received that were dropped because the application did not take
     /// them in time. Those a server's core drops from its own queue before the handshake
-    /// completes (TQuicTransportConfig.DatagramReceiveBufferSize) are not counted.</summary>
+    /// completes (IQuicTransportConfig.DatagramReceiveBufferSize) are not counted.</summary>
     DroppedReceivedDatagrams: Int64;
     /// <summary>The datagrams taken by TrySendDatagram or SendDatagram that the core could not
     /// take when the I/O thread applied them, because its limit fell after a rejection of 0-RTT

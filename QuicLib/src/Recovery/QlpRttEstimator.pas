@@ -18,19 +18,20 @@ interface
 uses
   QlpQuicCongestionTypes,
   QlpQuicExceptions,
-  QlpQuicCommonTypes,
-  QlpRecoveryTypes;
+  QlpQuicCommonTypes;
 
 type
-  /// <summary>What an estimator knows of a path, to be put back later (RFC 9000 9.3); the peer's
-  /// max_ack_delay is not part of it, as it belongs to the peer. Pass by const or var.</summary>
+  /// <summary>What an estimator knows of a path, to be put back later (RFC 9000 9.3); the
+  /// peer's max_ack_delay is not part of it, as it belongs to the peer. Pass by const or
+  /// var.</summary>
   TRttState = record
     Latest, Smoothed, Variance, Min: TQuicDuration;
     FirstSampleAt: TQuicInstant;
     HasSample: Boolean;
   end;
 
-  /// <summary>The round-trip time estimator of one path (RFC 9002 5). Single-threaded.</summary>
+  /// <summary>The round-trip time estimator of one path (RFC 9002 5).
+  /// Single-threaded.</summary>
   TRttEstimator = class sealed(TObject)
   public const
     /// <summary>The timer granularity (RFC 9002 6.1.2).</summary>
@@ -51,8 +52,8 @@ type
     constructor Create(AInitialRtt: TQuicDuration);
 
     /// <summary>
-    /// Takes a sample (RFC 9002 5.3). AAckDelay is what the peer reported, 0 to ignore it; it is
-    /// limited to MaxAckDelay once the handshake is confirmed.
+    /// Takes a sample (RFC 9002 5.3). AAckDelay is what the peer reported, 0 to ignore it; it
+    /// is limited to MaxAckDelay once the handshake is confirmed.
     /// </summary>
     procedure Update(ANow: TQuicInstant; ALatestRtt, AAckDelay: TQuicDuration;
       AHandshakeConfirmed: Boolean);
@@ -63,7 +64,8 @@ type
     function PtoBase: TQuicDuration;
     function Snapshot: TQuicRttSnapshot;
     procedure Save(out AState: TRttState);
-    /// <summary>Puts back what Save took; the peer's max_ack_delay stays as it is now.</summary>
+    /// <summary>Puts back what Save took; the peer's max_ack_delay stays as it is
+    /// now.</summary>
     procedure Restore(const AState: TRttState);
 
     property Latest: TQuicDuration read FLatest;

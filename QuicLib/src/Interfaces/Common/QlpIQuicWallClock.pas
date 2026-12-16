@@ -16,8 +16,8 @@ unit QlpIQuicWallClock;
 interface
 
 type
-  /// <summary>Calendar time, read only for the issue and expiry times of address tokens (RFC 9000
-  /// 8.1). Thread-safe.</summary>
+  /// <summary>Calendar time, read only for the issue and expiry times of address tokens (RFC
+  /// 9000 8.1). Thread-safe.</summary>
   IQuicWallClock = interface(IInterface)
     ['{2FC4F4E4-9C0B-4C6E-8F6B-6B0B8D6E0A41}']
     /// <summary>Milliseconds since the Unix epoch.</summary>

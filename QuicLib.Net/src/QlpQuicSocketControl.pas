@@ -79,13 +79,13 @@ type
     class function Build(const ALayout: TQuicControlLayout; ALevel, AKind, AValue,
       AValueSize: Int32; const ABuffer: TBytes; AOffset: Int32): Int32; overload; static;
     /// <summary>
-    /// The value of the first message of ALevel and AKind in the first ALength bytes of ABuffer,
-    /// which a receive filled, when its data is exactly AValueSize bytes (1, 2 or 4): one byte
-    /// as it is, two or four bytes as an integer of the host (two unsigned). A message of that
-    /// level and type with another data length is not the one asked for, so a type a system
-    /// uses for something else reads as nothing. False when there is none, and when a message
-    /// is malformed, its length not holding a header or running past what was filled; the
-    /// search ends there.
+    /// The value of the first message of ALevel and AKind in the first ALength bytes of
+    /// ABuffer, which a receive filled, when its data is exactly AValueSize bytes (1, 2 or 4):
+    /// one byte as it is, two or four bytes as an integer of the host (two unsigned). A message
+    /// of that level and type with another data length is not the one asked for, so a type a
+    /// system uses for something else reads as nothing. False when there is none, and when a
+    /// message is malformed, its length not holding a header or running past what was filled;
+    /// the search ends there.
     /// </summary>
     class function TryFind(const ALayout: TQuicControlLayout; const ABuffer: TBytes;
       ALength, ALevel, AKind, AValueSize: Int32; out AValue: Int32): Boolean; static;

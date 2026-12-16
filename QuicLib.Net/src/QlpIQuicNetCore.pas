@@ -97,8 +97,8 @@ type
     function WaitClosed(AConnection: TQuicNetConnectionState; ATimeoutMs: Int32): Boolean;
 
     function MaxDatagramSize(AConnection: TQuicNetConnectionState): Int32;
-    /// <summary>The datagram is taken and posted in one step. With AWait it waits for room within
-    /// the timeout, else it answers QueueFull at once.</summary>
+    /// <summary>The datagram is taken and posted in one step. With AWait it waits for room
+    /// within the timeout, else it answers QueueFull at once.</summary>
     function SendDatagram(AConnection: TQuicNetConnectionState; const AData: TBytes;
       AOffset, ACount: Int32; AWait: Boolean; ATimeoutMs: Int32): TQuicDatagramSendResult;
     function TryReceiveDatagram(AConnection: TQuicNetConnectionState; AWait: Boolean;
@@ -137,9 +137,9 @@ type
 
     /// <summary>Counts a connection, stream or path handle of a connection.</summary>
     procedure AddHandle(AConnection: TQuicNetConnectionState);
-    /// <summary>The destructors of the handles. Each takes ARelease, the request its handle made
-    /// with itself: it is posted when the release asks for something, else freed. They never
-    /// allocate, raise or wait.</summary>
+    /// <summary>The destructors of the handles. Each takes ARelease, the request its handle
+    /// made with itself: it is posted when the release asks for something, else freed. They
+    /// never allocate, raise or wait.</summary>
     procedure ReleaseConnectionHandle(AConnection: TQuicNetConnectionState;
       ARelease: TQuicNetRequest);
     /// <summary>For a stream or path handle.</summary>

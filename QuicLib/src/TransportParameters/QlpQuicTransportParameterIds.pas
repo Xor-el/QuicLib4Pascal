@@ -41,8 +41,8 @@ type
     MaxDatagramFrameSize = UInt64($20);
     GreaseQuicBit = UInt64($2AB2);
   public
-    /// <summary>Whether AId is reserved to exercise the rule that unknown parameters are ignored
-    /// (RFC 9000 18.1).</summary>
+    /// <summary>Whether AId is reserved to exercise the rule that unknown parameters are
+    /// ignored (RFC 9000 18.1).</summary>
     class function IsReserved(AId: UInt64): Boolean; static;
   end;
 

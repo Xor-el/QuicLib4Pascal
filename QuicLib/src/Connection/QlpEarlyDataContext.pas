@@ -53,8 +53,8 @@ type
     class function Build(const ACrypto: IQuicCryptoProvider;
       const AParameters: TQuicTransportParameters; const AApplication: TBytes): TBytes; static;
     /// <summary>
-    /// Whether ACurrent allows less than ARemembered in a limit a client's 0-RTT may have relied
-    /// on: those of RFC 9000 7.4.1 and max_datagram_frame_size (RFC 9221 3).
+    /// Whether ACurrent allows less than ARemembered in a limit a client's 0-RTT may have
+    /// relied on: those of RFC 9000 7.4.1 and max_datagram_frame_size (RFC 9221 3).
     /// </summary>
     class function ReducesLimit(const ARemembered,
       ACurrent: TQuicTransportParameters): Boolean; static;

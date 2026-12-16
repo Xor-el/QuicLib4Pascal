@@ -29,8 +29,8 @@ type
     HandshakeDone, Datagram);
 
   /// <summary>
-  /// One frame. Only the fields of its kind are meaningful. Offsets index the packet array, which
-  /// the frame does not hold. Pass by const, var or out.
+  /// One frame. Only the fields of its kind are meaningful. Offsets index the packet array,
+  /// which the frame does not hold. Pass by const, var or out.
   /// </summary>
   TQuicFrame = record
     Kind: TQuicFrameKind;
@@ -59,8 +59,8 @@ type
     /// <summary>The First ACK Range and the pairs: AckRangeCount is the ACK Range
     /// Count.</summary>
     AckRangeOffset, AckRangeCount: Int32;
-    /// <summary>STREAM, CRYPTO and DATAGRAM data, a NEW_TOKEN token, a reason phrase, path data;
-    /// for PADDING, DataLength is the number of padding bytes in a row.</summary>
+    /// <summary>STREAM, CRYPTO and DATAGRAM data, a NEW_TOKEN token, a reason phrase, path
+    /// data; for PADDING, DataLength is the number of padding bytes in a row.</summary>
     DataOffset, DataLength: Int32;
     /// <summary>The bytes of the whole frame as read; not used for writing.</summary>
     Size: Int32;

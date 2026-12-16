@@ -30,15 +30,17 @@ type
   /// <summary>The direction a key protects: what the owner reads or what it writes.</summary>
   TQuicKeyDirection = (Read, Write);
 
-  /// <summary>Packet and header protection keys from secrets (RFC 9001 5.1, 5.2, 6.1).</summary>
+  /// <summary>Packet and header protection keys from secrets (RFC 9001 5.1, 5.2,
+  /// 6.1).</summary>
   TPacketKeyDerivation = class sealed(TObject)
   strict private
     class procedure DeriveKeys(const AProvider: IQuicCryptoProvider; AVersion: UInt32;
       const AFacts: TCipherSuiteFacts; const AHkdf: IQuicHkdf; const ASecret: IQuicSecretBuffer;
       out APacketKey: IQuicPacketKey; out AHeaderKey: IQuicHeaderKey); static;
   public
-    /// <summary>The Initial keys of an endpoint on ASide for ADirection, from the client's first
-    /// Destination Connection ID (RFC 9001 5.2). False for an unsupported version.</summary>
+    /// <summary>The Initial keys of an endpoint on ASide for ADirection, from the client's
+    /// first Destination Connection ID (RFC 9001 5.2). False for an unsupported
+    /// version.</summary>
     class function InitialKeys(const AProvider: IQuicCryptoProvider; AVersion: UInt32;
       const AClientDcid: TBytes; ASide: TQuicSide; ADirection: TQuicKeyDirection;
       out APacketKey: IQuicPacketKey; out AHeaderKey: IQuicHeaderKey): Boolean; static;

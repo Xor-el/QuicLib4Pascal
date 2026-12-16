@@ -22,15 +22,15 @@ uses
 type
   /// <summary>
   /// The verdict workers of a client or server and the parks waiting for one. The core, its I/O
-  /// thread and every worker hold it, so it lives as long as any of them; it holds none of them.
-  /// It has a lock of its own, under which it calls nothing but SetEvent and the Wake of the
-  /// socket set, and which is never taken together with the owner lock.
+  /// thread and every worker hold it, so it lives as long as any of them; it holds none of
+  /// them. It has a lock of its own, under which it calls nothing but SetEvent and the Wake of
+  /// the socket set, and which is never taken together with the owner lock.
   /// </summary>
   IQuicNetVerdictPool = interface(IInterface)
     ['{3A073CAD-DC90-4D67-9393-7D57791EA2AC}']
     // the I/O thread
-    /// <summary>Gives a park to a worker, or keeps it for one, within the two limits. False when
-    /// it cannot be, and is to be rejected; True too once the pool is shut, which takes no
+    /// <summary>Gives a park to a worker, or keeps it for one, within the two limits. False
+    /// when it cannot be, and is to be rejected; True too once the pool is shut, which takes no
     /// park.</summary>
     function Admit(const AJob: TQuicNetVerdictJob; AMaxWorkers, AMaxQueued: Int32): Boolean;
     /// <summary>Takes one verdict a worker has delivered; that worker then gets the oldest
@@ -58,8 +58,8 @@ type
     // a worker, which names itself by the number it was made with
     /// <summary>Waits for a park; False once the pool is shut.</summary>
     function NextJob(AWorker: UInt64; out AJob: TQuicNetVerdictJob): Boolean;
-    /// <summary>Leaves the verdict for the I/O thread and wakes it; False once the pool is shut,
-    /// which takes none.</summary>
+    /// <summary>Leaves the verdict for the I/O thread and wakes it; False once the pool is
+    /// shut, which takes none.</summary>
     function Deliver(AWorker: UInt64; const AVerdict: TQuicNetVerdict): Boolean;
     /// <summary>The worker is gone: its mailbox is freed.</summary>
     procedure Retire(AWorker: UInt64);

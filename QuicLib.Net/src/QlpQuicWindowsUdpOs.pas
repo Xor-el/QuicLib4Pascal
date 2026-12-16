@@ -112,8 +112,9 @@ type
     /// <summary>Whether the socket has don't-fragment set, read back from the system.</summary>
     class function IsDontFragment(AHandle: TQuicWindowsUdpHandle;
       AFamily: TQuicAddressFamily): Boolean; static;
-    /// <summary>Whether the socket ignores the path MTU the system has learned (IP_PMTUDISC_PROBE),
-    /// read back from the system; False where the system does not have the option.</summary>
+    /// <summary>Whether the socket ignores the path MTU the system has learned
+    /// (IP_PMTUDISC_PROBE), read back from the system; False where the system does not have the
+    /// option.</summary>
     class function IsPmtuProbe(AHandle: TQuicWindowsUdpHandle;
       AFamily: TQuicAddressFamily): Boolean; static;
     /// <summary>Whether this system has a don't-fragment option for AFamily.</summary>
@@ -244,6 +245,12 @@ type
     class function IsWouldBlock(AError: Int32): Boolean; static;
     /// <summary>True for a receive error that concerns one datagram or one path.</summary>
     class function IsTransientReceiveError(AError: Int32): Boolean; static;
+    /// <summary>The error of a network reported unreachable.</summary>
+    class function NetworkUnreachableError: Int32; static;
+    /// <summary>The error of a host reported unreachable.</summary>
+    class function HostUnreachableError: Int32; static;
+    /// <summary>The error of a handle that is no socket.</summary>
+    class function NotSocketError: Int32; static;
     /// <summary>Waits at most ATimeoutUs for one of AHandles to be readable, or that at
     /// AWriteIndex (-1 for none) writable, or for AWake to be readable. AReady, as long as
     /// AHandles, is True for each that is ready: readable, failed or, at AWriteIndex, writable.
@@ -885,7 +892,23 @@ end;
 class function TQuicWindowsUdpOs.IsTransientReceiveError(AError: Int32): Boolean;
 begin
   Result := (AError = WSAECONNRESET) or (AError = WSAECONNREFUSED) or
-    (AError = WSAENETRESET) or (AError = WSAEMSGSIZE);
+    (AError = WSAENETRESET) or (AError = WSAEMSGSIZE) or (AError = WSAENETUNREACH) or
+    (AError = WSAEHOSTUNREACH);
+end;
+
+class function TQuicWindowsUdpOs.NetworkUnreachableError: Int32;
+begin
+  Result := WSAENETUNREACH;
+end;
+
+class function TQuicWindowsUdpOs.HostUnreachableError: Int32;
+begin
+  Result := WSAEHOSTUNREACH;
+end;
+
+class function TQuicWindowsUdpOs.NotSocketError: Int32;
+begin
+  Result := WSAENOTSOCK;
 end;
 
 class function TQuicWindowsUdpOs.Wait(const AHandles: array of TQuicWindowsUdpHandle;

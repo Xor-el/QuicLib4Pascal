@@ -590,7 +590,7 @@ begin
   LLimits := TQuicNetLimits.Default;
   LLimits.MaxUnsentPerStream := ServerUnsent;
   FPair.Server.SetLimits(LLimits);
-  // the files come last: TearDown does not run after a failed SetUp on FPC
+  // the files come last: TearDown may not run after a failed SetUp
   MakeRoot;
   try
     WriteRootFile(FileName, FContent);

@@ -22,7 +22,6 @@ uses
   Classes,
   SyncObjs,
   Generics.Collections,
-  QlpQuicCommonTypes,
   QlpIQuicMonotonicClock,
   QlpIQuicPeerVerdict,
   QlpQuicPeerVerdicts,
@@ -52,8 +51,8 @@ type
   end;
 
   /// <summary>
-  /// The implementation of IQuicNetVerdictPool. Hold it as that. The methods the interface marks
-  /// for the I/O thread are called by it alone; the others are safe from any thread.
+  /// The implementation of IQuicNetVerdictPool. Hold it as that. The methods the interface
+  /// marks for the I/O thread are called by it alone; the others are safe from any thread.
   /// </summary>
   TQuicNetVerdictPool = class sealed(TInterfacedObject, IQuicNetVerdictPool)
   strict private

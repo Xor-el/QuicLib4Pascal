@@ -32,9 +32,10 @@ type
   TKeyPhaseVerdict = (Opened, Updated, Failed, Violation);
 
   /// <summary>
-  /// The 1-RTT packet keys of a connection and their updates (RFC 9001 6): the keys of the current
-  /// phase, those of the phase before while they are kept, and the next read keys, derived in
-  /// advance. The header keys never change (RFC 9001 6.1). Single-threaded; reads no clock.
+  /// The 1-RTT packet keys of a connection and their updates (RFC 9001 6): the keys of the
+  /// current phase, those of the phase before while they are kept, and the next read keys,
+  /// derived in advance. The header keys never change (RFC 9001 6.1). Single-threaded; reads no
+  /// clock.
   /// </summary>
   TKeyPhaseState = class sealed(TObject)
   strict private
@@ -73,9 +74,9 @@ type
     function SetWriteSecret(const ASecret: IQuicSecretBuffer): Boolean;
 
     /// <summary>
-    /// Opens a packet whose header protection is removed, with the keys its phase bit and number
-    /// call for, and takes the peer's update only once the next keys opened it (RFC 9001 6.2,
-    /// 6.3). The packet is APacket[AHeaderOffset ..], its header of AHeaderLength bytes.
+    /// Opens a packet whose header protection is removed, with the keys its phase bit and
+    /// number call for, and takes the peer's update only once the next keys opened it (RFC 9001
+    /// 6.2, 6.3). The packet is APacket[AHeaderOffset ..], its header of AHeaderLength bytes.
     /// </summary>
     function Open(ANumber: UInt64; AKeyPhase: Boolean; const APacket: TBytes;
       AHeaderOffset, AHeaderLength, ACiphertextLength: Int32;
@@ -92,8 +93,8 @@ type
     /// <summary>Moves to the next keys, for an update of this side only when
     /// CanInitiate.</summary>
     procedure Advance;
-    /// <summary>True once after the peer was first read in this phase while the keys of the phase
-    /// before are held, which are then to be discarded in three probe timeouts (RFC 9001
+    /// <summary>True once after the peer was first read in this phase while the keys of the
+    /// phase before are held, which are then to be discarded in three probe timeouts (RFC 9001
     /// 6.5).</summary>
     function TakeRetirement: Boolean;
     procedure DiscardPrevious;

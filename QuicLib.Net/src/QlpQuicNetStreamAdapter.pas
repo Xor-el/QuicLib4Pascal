@@ -23,13 +23,13 @@ uses
 
 type
   /// <summary>
-  /// A stream of a connection as a TStream. Read takes at least one byte, or 0 at the end of the
-  /// stream, and Write takes every byte into the stream's send buffer, within the timeouts given;
-  /// zero or less waits without bound. A read timeout raises EQuicNetReadTimeout and a write
-  /// timeout EQuicNetWriteTimeout, both leaving the stream usable.
-  /// EQuicNetWriteTimeout.BytesWritten tells how many bytes of the call the stream took, where a
-  /// retry resumes. It is sequential: only the position query Seek(0, soCurrent), which gives 0,
-  /// is answered. It does not finish the stream when freed.
+  /// A stream of a connection as a TStream. Read takes at least one byte, or 0 at the end of
+  /// the stream, and Write takes every byte into the stream's send buffer, within the timeouts
+  /// given; zero or less waits without bound. A read timeout raises EQuicNetReadTimeout and a
+  /// write timeout EQuicNetWriteTimeout, both leaving the stream usable.
+  /// EQuicNetWriteTimeout.BytesWritten tells how many bytes of the call the stream took, where
+  /// a retry resumes. It is sequential: only the position query Seek(0, soCurrent), which gives
+  /// 0, is answered. It does not finish the stream when freed.
   /// </summary>
   TQuicNetStreamAdapter = class sealed(TStream)
   strict private

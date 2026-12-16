@@ -45,7 +45,6 @@ uses
   QlpQuicUdpSocket,
   QlpQuicNetExceptions,
   QlpQuicNetTypes,
-  QlpQuicHostResolver,
   QlpQuicNetStates,
   QlpQuicNetRequests,
   QlpIQuicNetVerdictPool;
@@ -71,8 +70,8 @@ type
     Released: Boolean;
     /// <summary>Makes its state.</summary>
     constructor Create;
-    /// <summary>Frees its requests, none of which has a caller by then, and its state, unless it
-    /// was handed over.</summary>
+    /// <summary>Frees its requests, none of which has a caller by then, and its state, unless
+    /// it was handed over.</summary>
     destructor Destroy; override;
     // frees every request on Writes
     procedure FreeWrites;
@@ -98,13 +97,13 @@ type
     State: TQuicNetConnectionState;
     Handle: TQuicConnectionHandle;
     // a server connection, whether it went to the accept queue, and whether it counts against
-    // the backlog still
+    // the backlog still, as one never offered does until it is finalized
     Server, Queued, Counted: Boolean;
     // a server connection whose handshake must complete by HandshakeEndsAt
     HasHandshakeEnd: Boolean;
     HandshakeEndsAt: TQuicInstant;
-    // a server connection of a validated address, while its handshake counts against the
-    // source key of that address
+    // a server connection of a validated address, while it counts against the source key of
+    // that address: until its handshake completes or it is finalized
     AddressCounted: Boolean;
     AddressKey: string;
     Lost, Finalized, Dirty: Boolean;
@@ -138,8 +137,8 @@ type
     /// <summary>Makes its state, whose queue of received datagrams holds ADatagramLimit charged
     /// bytes.</summary>
     constructor Create(ADatagramLimit: Int64);
-    /// <summary>Frees its streams, the requests left in its slots and its list of datagrams, none
-    /// of which has a caller by then, and its state.</summary>
+    /// <summary>Frees its streams, the requests left in its slots and its list of datagrams,
+    /// none of which has a caller by then, and its state.</summary>
     destructor Destroy; override;
   end;
 
@@ -204,7 +203,7 @@ type
     FBySerial: TDictionary<UInt64, TQuicNetEntry>;
     // the connects over several candidates, and the same by the serial of their requests
     FPlans: TObjectList<TQuicNetConnectPlan>;
-    // the handshakes each source key of a validated address has running
+    // the places each source key of a validated address holds
     FByAddress: TDictionary<string, Int32>;
     FPlanBySerial: TDictionary<UInt64, TQuicNetConnectPlan>;
     FDirty: TList<TQuicNetEntry>;
@@ -225,7 +224,7 @@ type
     procedure QueueEvent(AEntry: TQuicNetEntry; const AEvent: TQuicConnectionEvent);
     procedure QueueAccept(AEntry: TQuicNetEntry);
     procedure Uncount(AEntry: TQuicNetEntry);
-    // the handshake no longer counts against its address
+    // the connection no longer counts against its address
     procedure Discount(AEntry: TQuicNetEntry);
     procedure MarkLost(AEntry: TQuicNetEntry; const AError: TQuicConnectionError);
     procedure RejectEarlyData(AEntry: TQuicNetEntry);
@@ -243,7 +242,8 @@ type
     // forgets every park, as no verdict is applied any more
     procedure ClearVerdicts;
     procedure RouteEvent(AEntry: TQuicNetEntry; const AEvent: TQuicConnectionEvent);
-    procedure RouteEvents;
+    // whether there was an event to route
+    function RouteEvents: Boolean;
     procedure DecideIncomings;
     // closes the server connections whose handshake did not complete in time
     procedure ExpireHandshakes;
@@ -359,7 +359,7 @@ type
     // fails or lets go of every request an entry and its streams hold
     procedure ReleaseEntry(AEntry: TQuicNetEntry; const AFailure: TQuicNetFailure);
     procedure ReleaseWaiting(const AFailure: TQuicNetFailure);
-    procedure CloseAll(AAbortive: Boolean);
+    procedure CloseAll;
     function CloseIsDone: Boolean;
   strict protected
     /// <summary>A UDP socket bound to ALocal, for a path or a rebind of a client.</summary>
@@ -402,6 +402,8 @@ implementation
 const
   // certificate_unknown, for a certificate no verdict can be had on
   NoVerdictAlert = Byte(46);
+  // how long a close that cannot go on waits in all for a socket with no room for its closes
+  AbortSendWait = TQuicDuration(100000);
 
 resourcestring
   SLocalFamily = 'the client cannot reach its servers from an address of that family';
@@ -766,13 +768,9 @@ begin
   // an attempt of a plan: the plan decides what follows
   if AEntry.Plan <> nil then
     PlanAttemptLost(AEntry, AError);
-  Discount(AEntry);
-  // nor does a server connection lost before it was offered
+  // no handle will reach a server connection lost before it was offered
   if AEntry.Server and not AEntry.Queued then
-  begin
-    Uncount(AEntry);
     AEntry.Orphaned := True;
-  end;
   Touch(AEntry);
 end;
 
@@ -1096,15 +1094,17 @@ begin
   end;
 end;
 
-procedure TQuicNetEngine.RouteEvents;
+function TQuicNetEngine.RouteEvents: Boolean;
 var
   LHandle: TQuicConnectionHandle;
   LEvent: TQuicConnectionEvent;
   LEntry: TQuicNetEntry;
 begin
+  Result := False;
   while FDriver.TryNextConnectionEvent(LHandle, LEvent) do
     if FByHandle.TryGetValue(LHandle, LEntry) then
     begin
+      Result := True;
       Touch(LEntry);
       RouteEvent(LEntry, LEvent);
     end;
@@ -1849,6 +1849,7 @@ begin
     FQueue.Enter;
     try
       AStream.State.SendEnded := True;
+      AStream.State.SendFinished := True;
     finally
       FQueue.Leave;
     end;
@@ -2979,6 +2980,12 @@ begin
     FQueue.Leave;
   end;
   RetrySlots(AEntry);
+  // A handshake that ended early keeps its share and its place while its state is held, so that
+  // one that is closed at once counts as one left unfinished does. An offered connection holds
+  // its place until it is taken.
+  Discount(AEntry);
+  if not AEntry.Queued then
+    Uncount(AEntry);
   // the driver is done with it; the entry stays while a handle may still read
   if FByHandle.TryGetValue(AEntry.Handle, LFound) and (LFound = AEntry) then
     FByHandle.Remove(AEntry.Handle);
@@ -3152,7 +3159,7 @@ begin
   end;
 end;
 
-procedure TQuicNetEngine.CloseAll(AAbortive: Boolean);
+procedure TQuicNetEngine.CloseAll;
 var
   LI: Int32;
   LFailure: TQuicNetFailure;
@@ -3169,8 +3176,6 @@ begin
   for LI := 0 to FEntries.Count - 1 do
     if not FEntries[LI].Finalized then
       CloseCore(FEntries[LI], 0, nil);
-  if AAbortive then
-    FLoop.PollInput(0);
 end;
 
 function TQuicNetEngine.CloseIsDone: Boolean;
@@ -3193,10 +3198,14 @@ begin
   if not FClosingStarted then
   begin
     FClosingStarted := True;
-    CloseAll(LAbortive);
+    CloseAll;
   end;
   if LAbortive or (LHasDeadline and (TQuicSystemTime.MonotonicMicros >= LDeadline)) then
+  begin
+    // no pass follows: every close leaves now, or not at all
+    FLoop.Drain(AbortSendWait);
     Exit(True);
+  end;
   for LI := 0 to FEntries.Count - 1 do
     if not FEntries[LI].Finalized then
       Exit(False);
@@ -3205,10 +3214,18 @@ end;
 
 function TQuicNetEngine.Step: Boolean;
 var
-  LAbortive: Boolean;
+  LAbortive, LSendTold: Boolean;
+  LWait: TQuicDuration;
   LI: Int32;
 begin
-  FLoop.PollInput(ChooseWait);
+  FLoop.Send;
+  // What a send announces, such as room for datagrams, is acted on before the wait, which would
+  // otherwise sit it out. What that gives the core goes out in the next pass, at once.
+  LSendTold := (not SelfClosing) and RouteEvents;
+  LWait := ChooseWait;
+  if LSendTold then
+    LWait := 0;
+  FLoop.ReceiveInput(LWait);
   // before the requests, so that none acts on streams a rejection of 0-RTT took away
   if not SelfClosing then
     RouteEvents;
@@ -3362,10 +3379,7 @@ begin
     FPool.Shut;
   except
   end;
-  try
-    FSockets.Close;
-  except
-  end;
+  // taken from the queue first, so that no later Abort wakes a set being closed
   try
     FQueue.Enter;
     try
@@ -3373,6 +3387,10 @@ begin
     finally
       FQueue.Leave;
     end;
+  except
+  end;
+  try
+    FSockets.Close;
   except
   end;
   try

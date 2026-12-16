@@ -148,13 +148,18 @@ procedure TTestQuicNetStreamAdapter.TestAWriteTimeoutLeavesTheStreamUsable;
 var
   LConnection, LPeer: IQuicNetConnection;
   LPeerStream: IQuicNetStream;
-  LSource, LReceived, LExpected: TBytes;
+  LFirst, LSource, LReceived, LExpected: TBytes;
   LWritten: Int32;
 begin
   Open;
   LConnection := FPair.Connect;
   LPeer := FPair.Accept;
   FStream := TSupportQuicNetStreams.Open(LConnection, TQuicStreamDirection.Unidirectional);
+  // the core takes the whole window first, so that the timed write below waits for nothing but
+  // the reader
+  LFirst := TSupportQuicNetStreams.Pattern(Window, 1);
+  TSupportQuicNetStreams.Send(FStream, LFirst, False);
+  Quiesce(FPair.ClientSocket);
   FAdapter := TQuicNetStreamAdapter.Create(FStream, 0, 200);
   FData := TSupportQuicNetStreams.Pattern(4 * Window, 2);
   LSource := FData;
@@ -166,8 +171,8 @@ begin
     on E: EQuicNetWriteTimeout do
       LWritten := E.BytesWritten;
   end;
-  // the window of the core, and what the stream holds beyond it
-  CheckEquals(2 * Window, LWritten, 'it tells what the stream took');
+  // what the stream holds beyond the window of the core
+  CheckEquals(Window, LWritten, 'it tells what the stream took');
   LPeerStream := TSupportQuicNetStreams.Accept(LPeer);
   LReceived := TSupportQuicNetStreams.Receive(LPeerStream, Window);
   // the stream still takes data and ends cleanly
@@ -175,7 +180,8 @@ begin
   DoWrite;
   FStream.Finish;
   LReceived := TArrayUtilities.Concat(LReceived, TSupportQuicNetStreams.ReceiveAll(LPeerStream));
-  LExpected := TArrayUtilities.Concat(System.Copy(LSource, 0, LWritten), FData);
+  LExpected := TArrayUtilities.Concat(LFirst,
+    TArrayUtilities.Concat(System.Copy(LSource, 0, LWritten), FData));
   CheckEqualBytes('the bytes taken, then the later ones, each once', LExpected, LReceived);
 end;
 

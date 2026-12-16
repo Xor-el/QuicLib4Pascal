@@ -44,15 +44,17 @@ var
   LReply: TBytes;
   LId: UInt64;
   LSent, LCount: Int32;
-  LOpen, LFinished: Boolean;
+  LOpen, LSendDone, LFinished: Boolean;
 
   procedure SendRest;
   begin
-    if not LOpen or (LSent = Length(AMessage)) then
+    if not LOpen or LSendDone then
       Exit;
-    Inc(LSent, LConnection.Streams.Write(LId, AMessage, LSent, Length(AMessage) - LSent));
-    if LSent = Length(AMessage) then
-      LConnection.Streams.Finish(LId);
+    if LSent < Length(AMessage) then
+      Inc(LSent, LConnection.Streams.Write(LId, AMessage, LSent, Length(AMessage) - LSent));
+    LSendDone := LSent = Length(AMessage);
+    if LSendDone then
+      LConnection.Streams.Finish(LId);      // an empty message is just the end of the stream
   end;
 
   // the peer may allow no stream yet, and says so later with StreamsAvailable
@@ -73,6 +75,7 @@ begin
     SetLength(LReply, 4096);
     LSent := 0;
     LOpen := False;
+    LSendDone := False;
     repeat
       LLoop.RunOnce(TQuicEventLoop.MaxWait);  // the longest wait, a TQuicDuration
       while LDriver.TryNextConnectionEvent(LHandle, LEvent) do
@@ -103,7 +106,7 @@ Over a socket that implements `IQuicSegmentedDatagramSocket`, such as `TQuicUdpS
 
 ## Path MTU discovery
 
-Connections send datagrams of 1200 bytes until the handshake is confirmed, then probe for the size the path carries (RFC 9000 14.3, RFC 8899): one probe at the largest payload the endpoint is set to (1472 on IPv4, 1452 on IPv6), then smaller ones when three of a size are lost. Nothing reads ICMP. The size is kept for each pair of addresses and falls back to 1200 where packets of the larger size stop arriving. Probing relies on the datagrams not being fragmented, which a socket must see to: one that may fragment to a family (`MayFragmentIpv4`, `MayFragmentIpv6` of `TQuicDatagramSocketCapability`) makes every probe to that family look as if it passed. Call `LimitSendPayload(TQuicAddressFamily.IPv4, 1200)` (IPv4 includes IPv4-mapped IPv6 peers) or the IPv6 form on the endpoint before it is used over such a socket; `TQuicNetCore` does. On a system with no IPv4 don't-fragment option for an IPv6 socket (NetBSD, OpenBSD, DragonFly), a dual-stack socket keeps IPv4 peers at 1200 bytes and IPv6 peers probe as usual. Settings are in `WithPathMtu`, and `TQuicConnectionInfo.MaxUdpPayloadSize` is the size in use.
+Connections send datagrams of 1200 bytes until the handshake is confirmed, then probe for the size the path carries (RFC 9000 14.3, RFC 8899): one probe at the largest payload the endpoint is set to (1472 on IPv4, 1452 on IPv6), then smaller ones when three of a size are lost. Nothing reads ICMP. The size is kept for each pair of addresses and falls back to 1200 where packets of the larger size stop arriving. Probing relies on the datagrams not being fragmented, which a socket must see to: one that may fragment to a family (`MayFragmentIpv4`, `MayFragmentIpv6` of `TQuicDatagramSocketCapability`) makes every probe to that family look as if it passed. Call `LimitSendPayload(TQuicAddressFamily.IPv4, 1200)` (IPv4 includes IPv4-mapped IPv6 peers) or the IPv6 form on the endpoint before it is used over such a socket; `TQuicClient` and `TQuicServer` do. A dual-stack `TQuicUdpSocket` reports `MayFragmentIpv4` where the system gives it no way to keep IPv4 datagrams whole: IPv4 peers then stay at 1200 bytes and IPv6 peers probe as usual. Settings are in `WithPathMtu`, and `TQuicConnectionInfo.MaxUdpPayloadSize` is the size in use.
 
 ## Your own loop
 
@@ -227,7 +230,7 @@ Senders that spoof their address can open connections that never finish. `TQuicS
 - `WriteAdopted` may send from your array instead of copying it: leave the array unchanged after the call, whatever it returns.
 - Read after `StreamReadable` until `Read` returns 0. Credit returns to the peer as you read.
 - Take the peer's streams with `TryAccept` after `StreamOpened`. Take every one, a stream already closed too: the connection gives the peer the place of a stream back only once the stream is closed and taken, so streams left untaken stop the peer at the limit.
-- `Connection.Datagrams` sends and receives datagrams. The connection advertises them only when the transport configuration sets a frame size.
+- `Connection.Datagrams` sends and receives datagrams. A `DatagramReceived` event means one arrived while none waited: call `TryReceive` until it is False. The connection advertises them only when the transport configuration sets a frame size.
 - A client with a suitable ticket may open streams and write before the handshake completes; `Info.EarlyData` is `Pending`, then `Accepted` or `Rejected`.
 - On `EarlyDataRejected` every stream is gone: open and write again. A version negotiation also gives up 0-RTT and reports `EarlyDataRejected`.
 - **On a server, `Streams.Read` returns early bytes like any others.** `Streams.EarlyDataEnd` says how far a stream arrived in 0-RTT and is the only mark they carry: ask it before acting on data that must not be replayed ([why](security-model.md#0-rtt-can-be-replayed)). Datagrams received in 0-RTT carry no mark.

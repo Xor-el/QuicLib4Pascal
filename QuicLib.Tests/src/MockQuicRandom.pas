@@ -24,8 +24,8 @@ uses
   QlpIQuicCryptoProvider;
 
 type
-  /// <summary>Deterministic randomness: a stream from a seed, or the bytes given, in order, which
-  /// raises when they run out.</summary>
+  /// <summary>Deterministic randomness: a stream from a seed, or the bytes given, in order,
+  /// which raises when they run out.</summary>
   TMockQuicRandom = class(TInterfacedObject, IQuicRandom)
   strict private
   var
@@ -59,8 +59,8 @@ type
     function CreateRandom: IQuicRandom; virtual; abstract;
   end;
 
-  /// <summary>A crypto provider whose random sources all come from one seed, except the next one
-  /// after Arm, which is the source given. The rest is the inner provider's.</summary>
+  /// <summary>A crypto provider whose random sources all come from one seed, except the next
+  /// one after Arm, which is the source given. The rest is the inner provider's.</summary>
   TMockQuicSeededCrypto = class(TMockQuicForwardingCrypto)
   strict private
   var
@@ -74,7 +74,8 @@ type
 
   /// <summary>A crypto provider whose random sources give APattern to every draw of its length
   /// and count those draws, and fill any other draw with the bytes 0, 2, 4 and so on, going on
-  /// across draws: none of them has its lowest bit set. The rest is the inner provider's.</summary>
+  /// across draws: none of them has its lowest bit set. The rest is the inner
+  /// provider's.</summary>
   TMockQuicPatternCrypto = class(TMockQuicForwardingCrypto)
   strict private
   var

@@ -64,8 +64,14 @@ type
     procedure CheckPhase(AExpected: TQuicEcnPhase; const AName: string);
     // ACount probe timeouts, with no acknowledgment between
     procedure Timeouts(ACount: Int32);
+    // an ACK frame that newly acknowledges the ACount marks that end at ALargestMark
+    function Ack(ASpace: TQuicPacketSpace; AHasCounts: Boolean; const ACounts: TQuicEcnCounts;
+      ACount, ALargestMark: UInt64; ALargestIncreased: Boolean): Boolean;
     // the peer acknowledges ACount packets, the last sent among them
     procedure AckAll(ACount: Int32);
+    // two marks left on another path, ten sent on this one, and one ACK frame for all of
+    // them whose rise is short of the two
+    procedure AckShortWithAnotherPathsMarks(ATestOver: Boolean);
     // three marked packets sent and acknowledged
     procedure MakeCapable;
   protected
@@ -87,8 +93,16 @@ type
     procedure TestACeRiseIsACongestionEventOnce;
     procedure TestFailedStaysFailedAndSignalsNothing;
     procedure TestFailedIsNotValidatedAgainOnTheSamePath;
-    procedure TestRestartTestsAgainAndPathStatesCanBePutBack;
+    procedure TestAReturnTestsAgainUnlessThePathHadFailed;
+    procedure TestTheTimeoutsOfAnotherPathDoNotSuspendANewTest;
     procedure TestWhatWasSentBeforeAMoveDoesNotValidateTheNewPath;
+    procedure TestWhatWasSentElsewhereCountsForNothingOnAReturn;
+    procedure TestAShortRiseThatCoversAnotherPathsMarksDoesNotFail;
+    procedure TestAShortRiseDoesNotValidateOnAnotherPathsMarks;
+    procedure TestAnUndecidedTestIsFollowedByAnother;
+    procedure TestAnUndecidedAcknowledgmentWhileTestingLeadsToAnotherTest;
+    procedure TestABleachingPathFailsOnFramesThatSpanTwoRoundsOfMarks;
+    procedure TestMarksLeftOfAnUndecidedTestStillFailIt;
     procedure TestAfterARestartOnlyThePathsOwnPacketsCountAsLost;
     procedure TestEct1OfBeforeIsNoFaultOfTheNewPath;
     procedure TestOneProbeTimeoutDoesNotSuspend;
@@ -105,7 +119,6 @@ type
     procedure TestAnAcknowledgmentOfNoMarkAfterSuspensionTestsAgain;
     procedure TestAnOldMarkDoesNotValidateTheRetest;
     procedure TestAnUnsuspendedUnknownTakesAnyMarkOfThePath;
-    procedure TestTheSuspensionTravelsWithThePath;
   end;
 
   /// <summary>The counts of the packets received (RFC 9000 13.4.1).</summary>
@@ -173,6 +186,9 @@ type
     // the pair, not yet connected
     procedure Prepare(AMode: TSupportQuicEcnMode; AMigration: Boolean);
     procedure Establish(AMode: TSupportQuicEcnMode; AMigration: Boolean);
+    // a copy from another address moves the server, nobody answers there, and the server goes
+    // back; the link stays blocked
+    procedure FailAMoveOfTheServer;
     // a pair whose client has a ticket for 0-RTT, not yet connected
     procedure PrepareResumption(AMode: TSupportQuicEcnMode);
     // opens a unidirectional stream of the client and writes AData and the end of it
@@ -211,7 +227,9 @@ type
     procedure TestAHostThatReadsNoCodepointFailsAfterTheFirstAcknowledgment;
     procedure TestACeMarkingLinkGivesCongestionEventsWithoutLoss;
     procedure TestAnIpChangeTestsAgain;
-    procedure TestAFailedMoveRestoresTheStateOfThePathLeft;
+    procedure TestAFailedMoveTestsThePathReturnedToAgain;
+    procedure TestAFailedMoveLeavesAFailedPathFailed;
+    procedure TestAReturnToAPathThatFailedLeavesItFailed;
     procedure TestACongestionSignalAboutThePathLeftIsNotOneOfTheNewPath;
     procedure TestProbesAreNotMarked;
     procedure TestOneProbeTimeoutDoesNotSuspend;
@@ -306,8 +324,42 @@ procedure TTestQuicEcnValidator.AckAll(ACount: Int32);
 begin
   // the peer reports the ECT(0) packets it got, ACount of them newly acknowledged, the last
   // sent marked among them; the counts are those of the whole connection
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(FLastMark, 0, 0), ACount, FLastMark,
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(FLastMark, 0, 0), ACount, FLastMark,
     True);
+end;
+
+function TTestQuicEcnValidator.Ack(ASpace: TQuicPacketSpace; AHasCounts: Boolean;
+  const ACounts: TQuicEcnCounts; ACount, ALargestMark: UInt64;
+  ALargestIncreased: Boolean): Boolean;
+var
+  LI: Int32;
+begin
+  for LI := 0 to Int32(ACount) - 1 do
+    FEcn.OnMarkedAcked(ALargestMark - UInt64(LI));
+  Result := FEcn.OnAck(ASpace, AHasCounts, ACounts, ALargestIncreased);
+end;
+
+procedure TTestQuicEcnValidator.AckShortWithAnotherPathsMarks(ATestOver: Boolean);
+var
+  LAway: UInt64;
+  LI: Int32;
+begin
+  FEcn.Restart;
+  Mark(2, TQuicPacketSpace.ApplicationData, 1000);
+  LAway := FLastMark;
+  FEcn.Revisit(False);
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
+  if ATestOver then
+  begin
+    CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.NotEct, 'the test is over');
+    CheckPhase(TQuicEcnPhase.Unknown, 'nothing acknowledged');
+  end;
+  for LI := 0 to TEcnValidator.TestingPackets - 1 do
+    FEcn.OnMarkedAcked(FLastMark - UInt64(LI));
+  FEcn.OnMarkedAcked(LAway - 1);
+  FEcn.OnMarkedAcked(LAway);
+  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True,
+    Counts(TEcnValidator.TestingPackets, 0, 0), True);
 end;
 
 procedure TTestQuicEcnValidator.MakeCapable;
@@ -347,7 +399,7 @@ end;
 procedure TTestQuicEcnValidator.TestACorrectAcknowledgmentMakesItCapable;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
-  CheckFalse(FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 3, 3, True),
+  CheckFalse(Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 3, 3, True),
     'no congestion');
   CheckState(TQuicEcnState.Capable, 'capable');
   CheckTrue(FEcn.Codepoint(5000, 100000) = TQuicEcn.Ect0, 'marking goes on');
@@ -356,7 +408,7 @@ end;
 procedure TTestQuicEcnValidator.TestNoCountsForMarkedPacketsFails;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 2, 2, True);
+  Ack(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 2, 2, True);
   CheckState(TQuicEcnState.Failed, 'failed');
   CheckTrue(FEcn.Codepoint(5000, 100000) = TQuicEcn.NotEct, 'unmarked from now on');
 end;
@@ -364,10 +416,10 @@ end;
 procedure TTestQuicEcnValidator.TestACountThatWentDownFails;
 begin
   Mark(6, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 1), 4, 4, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 1), 4, 4, True);
   CheckState(TQuicEcnState.Capable, 'capable');
   // ECT(0) rose by 3 for 2 packets, which a loss of the CE count must not make up for
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(6, 0, 0), 2, 6, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(6, 0, 0), 2, 6, True);
   CheckState(TQuicEcnState.Failed, 'the CE count went down');
 end;
 
@@ -375,14 +427,14 @@ procedure TTestQuicEcnValidator.TestARiseShortOfTheNewlyAcknowledgedFails;
 begin
   Mark(6, TQuicPacketSpace.ApplicationData, 1000);
   // four marked packets newly acknowledged, three reported
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 1), 4, 4, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 1), 4, 4, True);
   CheckState(TQuicEcnState.Failed, 'failed');
 end;
 
 procedure TTestQuicEcnValidator.TestMoreEct0ThanWasSentFails;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 3, 3, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 3, 3, True);
   CheckState(TQuicEcnState.Failed, 'failed');
 end;
 
@@ -390,16 +442,16 @@ procedure TTestQuicEcnValidator.TestAnyEct1Fails;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
   // the rise and the ECT(0) count are right, and the one ECT(1) is the only fault
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 1, 0), 3, 3, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 1, 0), 3, 3, True);
   CheckState(TQuicEcnState.Failed, 'ECT(1) is never sent');
 end;
 
 procedure TTestQuicEcnValidator.TestAnAcknowledgmentThatDoesNotRaiseTheLargestNeverFails;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
-  CheckFalse(FEcn.OnAck(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 3, 3, False),
+  CheckFalse(Ack(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 3, 3, False),
     'no');
-  CheckFalse(FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(0, 9, 0), 3, 3, False),
+  CheckFalse(Ack(TQuicPacketSpace.ApplicationData, True, Counts(0, 9, 0), 3, 3, False),
     'no');
   CheckState(TQuicEcnState.Testing, 'nothing happened');
 end;
@@ -408,10 +460,10 @@ procedure TTestQuicEcnValidator.TestCountsCountPerSpace;
 begin
   Mark(2, TQuicPacketSpace.Initial, 1000);
   Mark(2, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.Initial, True, Counts(2, 0, 0), 2, 2, True);
+  Ack(TQuicPacketSpace.Initial, True, Counts(2, 0, 0), 2, 2, True);
   CheckState(TQuicEcnState.Capable, 'capable');
   // the space has sent two, and the other's counts do not add to them
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 2, 4, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 2, 4, True);
   CheckState(TQuicEcnState.Failed, 'three of two');
 end;
 
@@ -428,19 +480,19 @@ end;
 procedure TTestQuicEcnValidator.TestACeRiseIsACongestionEventOnce;
 begin
   Mark(5, TQuicPacketSpace.ApplicationData, 1000);
-  CheckTrue(FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 1), 3, 3, True),
+  CheckTrue(Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 1), 3, 3, True),
     'rise');
-  CheckFalse(FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 1), 0, 0, True),
+  CheckFalse(Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 1), 0, 0, True),
     'not again');
-  CheckTrue(FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 2), 2, 5, True),
+  CheckTrue(Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 2), 2, 5, True),
     'more');
 end;
 
 procedure TTestQuicEcnValidator.TestFailedStaysFailedAndSignalsNothing;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 1, 1, True);
-  CheckFalse(FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(1, 0, 5), 1, 1, True),
+  Ack(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 1, 1, True);
+  CheckFalse(Ack(TQuicPacketSpace.ApplicationData, True, Counts(1, 0, 5), 1, 1, True),
     'no event');
   CheckState(TQuicEcnState.Failed, 'failed');
 end;
@@ -448,11 +500,11 @@ end;
 procedure TTestQuicEcnValidator.TestFailedIsNotValidatedAgainOnTheSamePath;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 1, 1, True);
+  Ack(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 1, 1, True);
   CheckState(TQuicEcnState.Failed, 'failed');
   // neither a timeout, nor a mark acknowledged, nor the passing of time revives it
   Timeouts(5);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 2, 3, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 2, 3, True);
   CheckTrue(FEcn.Codepoint(1000000000, 100000) = TQuicEcn.NotEct, 'unmarked');
   CheckState(TQuicEcnState.Failed, 'still failed');
   // only another path starts again
@@ -460,25 +512,148 @@ begin
   CheckState(TQuicEcnState.Testing, 'a new path tests');
 end;
 
-procedure TTestQuicEcnValidator.TestRestartTestsAgainAndPathStatesCanBePutBack;
+procedure TTestQuicEcnValidator.TestAReturnTestsAgainUnlessThePathHadFailed;
+begin
+  MakeCapable;
+  FEcn.Restart;
+  CheckState(TQuicEcnState.Testing, 'a new path tests');
+  FEcn.Revisit(False);
+  CheckState(TQuicEcnState.Testing, 'the path returned to is tested again');
+  Mark(1, TQuicPacketSpace.ApplicationData, 2000);
+  // the counts go on over a change of path: the peer's cumulative counts are not forgotten
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 1, FLastMark, True);
+  CheckState(TQuicEcnState.Capable, 'capable again');
+  FEcn.Revisit(True);
+  CheckState(TQuicEcnState.Failed, 'a path that had failed stays so');
+  CheckTrue(FEcn.Codepoint(3000, 100000) = TQuicEcn.NotEct, 'unmarked');
+end;
+
+procedure TTestQuicEcnValidator.TestAnUndecidedTestIsFollowedByAnother;
+begin
+  AckShortWithAnotherPathsMarks(True);
+  CheckPhase(TQuicEcnPhase.Retesting, 'no mark is left to decide on');
+  Mark(1, TQuicPacketSpace.ApplicationData, 3000);
+  Ack(TQuicPacketSpace.ApplicationData, True,
+    Counts(TEcnValidator.TestingPackets + 1, 0, 0), 1, FLastMark, True);
+  CheckState(TQuicEcnState.Capable, 'its own marks alone decide');
+end;
+
+procedure TTestQuicEcnValidator.TestAnUndecidedAcknowledgmentWhileTestingLeadsToAnotherTest;
+begin
+  AckShortWithAnotherPathsMarks(False);
+  CheckPhase(TQuicEcnPhase.Testing, 'the test goes on');
+  CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.Ect0, 'it ends with no verdict');
+  CheckPhase(TQuicEcnPhase.Retesting, 'and another follows');
+end;
+
+procedure TTestQuicEcnValidator.TestABleachingPathFailsOnFramesThatSpanTwoRoundsOfMarks;
 var
-  LPath: TEcnPathState;
+  LAway, LFirstRound: UInt64;
+  LI: Int32;
+begin
+  FEcn.Restart;
+  Mark(2, TQuicPacketSpace.ApplicationData, 1000);
+  LAway := FLastMark;
+  FEcn.Revisit(False);
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
+  LFirstRound := FLastMark;
+  CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.NotEct, 'the test is over');
+  // this path clears the codepoint: only the other one's two marks are counted
+  FEcn.OnMarkedAcked(LAway - 1);
+  FEcn.OnMarkedAcked(LAway);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 5, LFirstRound - 5, True);
+  CheckPhase(TQuicEcnPhase.Retesting, 'undecided');
+  Mark(5, TQuicPacketSpace.ApplicationData, 3000);
+  // the rest of the first round and the whole of the second
+  for LI := 0 to 4 do
+    FEcn.OnMarkedAcked(LFirstRound - UInt64(LI));
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 5, FLastMark, True);
+  CheckState(TQuicEcnState.Failed, 'failed');
+end;
+
+procedure TTestQuicEcnValidator.TestMarksLeftOfAnUndecidedTestStillFailIt;
+var
+  LAway, LFirstRound: UInt64;
+begin
+  FEcn.Restart;
+  Mark(2, TQuicPacketSpace.ApplicationData, 1000);
+  LAway := FLastMark;
+  FEcn.Revisit(False);
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
+  LFirstRound := FLastMark;
+  FEcn.OnMarkedAcked(LAway - 1);
+  FEcn.OnMarkedAcked(LAway);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 5, LFirstRound - 5, True);
+  CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.Ect0, 'it ends undecided');
+  // nothing of the second round is sent: what is left of the first decides
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 5, LFirstRound, True);
+  CheckState(TQuicEcnState.Failed, 'failed');
+end;
+
+procedure TTestQuicEcnValidator.TestTheTimeoutsOfAnotherPathDoNotSuspendANewTest;
+begin
+  MakeCapable;
+  Timeouts(1);
+  FEcn.Revisit(False);
+  Mark(1, TQuicPacketSpace.ApplicationData, 2000);
+  Timeouts(1);
+  CheckState(TQuicEcnState.Testing, 'one timeout here');
+  Timeouts(1);
+  CheckPhase(TQuicEcnPhase.Suspended, 'two do suspend');
+end;
+
+procedure TTestQuicEcnValidator.TestWhatWasSentElsewhereCountsForNothingOnAReturn;
+var
+  LFirst, LLast: UInt64;
+begin
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 1000);
+  LFirst := FLastMark - TEcnValidator.TestingPackets + 1;
+  FEcn.Restart;
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
+  LLast := FLastMark;
+  FEcn.Revisit(False);
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 3000);
+  CheckTrue(FEcn.Codepoint(3000, 100000) = TQuicEcn.NotEct, 'the test is over');
+  Lose(LFirst, LLast);
+  CheckState(TQuicEcnState.Unknown, 'the losses of what went before are not of this test');
+  Lose(LLast + 1, FLastMark);
+  CheckState(TQuicEcnState.Failed, 'its own losses are');
+end;
+
+procedure TTestQuicEcnValidator.TestAShortRiseThatCoversAnotherPathsMarksDoesNotFail;
+var
+  LAway: UInt64;
+begin
+  MakeCapable;
+  FEcn.Restart;
+  // sent on a path that clears the codepoint, and acknowledged only after the return
+  Mark(2, TQuicPacketSpace.ApplicationData, 2000);
+  LAway := FLastMark;
+  FEcn.Revisit(False);
+  Mark(2, TQuicPacketSpace.ApplicationData, 3000);
+  FEcn.OnMarkedAcked(LAway - 1);
+  FEcn.OnMarkedAcked(LAway);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(5, 0, 0), 2, FLastMark, True);
+  CheckState(TQuicEcnState.Testing, 'neither failed nor validated');
+  Mark(1, TQuicPacketSpace.ApplicationData, 3000);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(6, 0, 0), 1, FLastMark, True);
+  CheckState(TQuicEcnState.Capable, 'the next frame of its own marks alone decides');
+end;
+
+procedure TTestQuicEcnValidator.TestAShortRiseDoesNotValidateOnAnotherPathsMarks;
+var
+  LAway: UInt64;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 3, 3, True);
-  FEcn.SavePath(LPath);
+  LAway := FLastMark;
   FEcn.Restart;
-  CheckState(TQuicEcnState.Testing, 'testing again');
-  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
-  CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.NotEct, 'a whole test of ten');
-  FEcn.RestorePath(LPath);
-  CheckState(TQuicEcnState.Capable, 'the state of the path is back');
-  // the counts go on over a restart: the peer's cumulative counts are not forgotten
-  FEcn.Restart;
-  Mark(1, TQuicPacketSpace.ApplicationData, 3000);
-  CheckFalse(FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 1, FLastMark,
-    True), 'one more');
-  CheckState(TQuicEcnState.Capable, 'capable again');
+  Mark(2, TQuicPacketSpace.ApplicationData, 2000);
+  // the rise is that of the other path's three alone: this path's marks came unmarked
+  FEcn.OnMarkedAcked(LAway - 2);
+  FEcn.OnMarkedAcked(LAway - 1);
+  FEcn.OnMarkedAcked(LAway);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 2, FLastMark, True);
+  CheckState(TQuicEcnState.Testing, 'nothing says the marks of this path get through');
 end;
 
 procedure TTestQuicEcnValidator.TestWhatWasSentBeforeAMoveDoesNotValidateTheNewPath;
@@ -486,17 +661,17 @@ begin
   Mark(4, TQuicPacketSpace.ApplicationData, 1000);
   FEcn.Restart;
   // three of them went before the move and were counted by the peer: nothing of the new path
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 3, 3, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 3, 3, True);
   CheckState(TQuicEcnState.Testing, 'still testing');
   Mark(1, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 1, FLastMark, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 1, FLastMark, True);
   CheckState(TQuicEcnState.Capable, 'a packet of its own is acknowledged');
 end;
 
 procedure TTestQuicEcnValidator.TestAfterARestartOnlyThePathsOwnPacketsCountAsLost;
 begin
   Mark(3, TQuicPacketSpace.ApplicationData, 1000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 2, 2, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 0, 0), 2, 2, True);
   FEcn.OnMarkedLost(3);
   FEcn.Restart;
   Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
@@ -514,11 +689,11 @@ procedure TTestQuicEcnValidator.TestEct1OfBeforeIsNoFaultOfTheNewPath;
 begin
   Mark(6, TQuicPacketSpace.ApplicationData, 1000);
   // a path that rewrote ECT(0) as ECT(1)
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(2, 1, 0), 3, 3, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(2, 1, 0), 3, 3, True);
   CheckState(TQuicEcnState.Failed, 'failed there');
   FEcn.Restart;
   Mark(2, TQuicPacketSpace.ApplicationData, 2000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(4, 1, 0), 2, FLastMark, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(4, 1, 0), 2, FLastMark, True);
   CheckState(TQuicEcnState.Capable, 'the ECT(1) of the old path is the baseline');
 end;
 
@@ -551,7 +726,7 @@ begin
   Timeouts(TEcnValidator.SuspendPtos);
   CheckPhase(TQuicEcnPhase.Unknown, 'unknown, not suspended');
   // failed
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 1, 1, True);
+  Ack(TQuicPacketSpace.ApplicationData, False, Counts(0, 0, 0), 1, 1, True);
   CheckState(TQuicEcnState.Failed, 'failed');
   Timeouts(TEcnValidator.SuspendPtos);
   CheckPhase(TQuicEcnPhase.Failed, 'and failed stays');
@@ -568,7 +743,7 @@ begin
   // what the testing lost to a generic outage does not fail it: the retest starts afresh
   Lose(1, 3);
   CheckState(TQuicEcnState.Unknown, 'the all-lost rule does not take the suspension');
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(0, 0, 0), 0, 0, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(0, 0, 0), 0, 0, True);
   CheckPhase(TQuicEcnPhase.Retesting, 'tested again');
 end;
 
@@ -576,7 +751,7 @@ procedure TTestQuicEcnValidator.TestTheSecondProbeTimeoutEndsARetest;
 begin
   MakeCapable;
   Timeouts(TEcnValidator.SuspendPtos);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
   CheckPhase(TQuicEcnPhase.Retesting, 'retesting');
   Mark(3, TQuicPacketSpace.ApplicationData, 2000);
   Timeouts(1);
@@ -590,7 +765,7 @@ procedure TTestQuicEcnValidator.TestAProbeTimeoutEndsARetestThatLostNothingYet;
 begin
   MakeCapable;
   Timeouts(TEcnValidator.SuspendPtos);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
   Mark(3, TQuicPacketSpace.ApplicationData, 2000);
   Timeouts(TEcnValidator.SuspendPtos);
   CheckPhase(TQuicEcnPhase.Unknown, 'unknown, not suspended again');
@@ -602,11 +777,11 @@ begin
   MakeCapable;
   Timeouts(1);
   // an acknowledgment of nothing new does not end it
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, False);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, False);
   Timeouts(1);
   CheckPhase(TQuicEcnPhase.Suspended, 'the second of one row');
   // one that does: the retest starts, and the next timeout is the first of a new row
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
   Mark(1, TQuicPacketSpace.ApplicationData, 2000);
   Timeouts(1);
   CheckPhase(TQuicEcnPhase.Retesting, 'one timeout is not two');
@@ -616,7 +791,7 @@ procedure TTestQuicEcnValidator.TestASuspendedPathIgnoresAnAcknowledgmentThatRai
 begin
   MakeCapable;
   Timeouts(2);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, False);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, False);
   CheckPhase(TQuicEcnPhase.Suspended, 'still suspended');
 end;
 
@@ -625,7 +800,7 @@ begin
   MakeCapable;
   Timeouts(2);
   // the peer reports fewer ECT(0) than before
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(1, 0, 0), 0, 0, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(1, 0, 0), 0, 0, True);
   CheckState(TQuicEcnState.Failed, 'failed');
 end;
 
@@ -656,7 +831,7 @@ begin
   FEcn.OnMarkedLost(4);
   Timeouts(TEcnValidator.SuspendPtos);
   // an acknowledgment of unmarked probes only
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
   CheckState(TQuicEcnState.Testing, 'testing');
   CheckPhase(TQuicEcnPhase.Retesting, 'again, as a retest');
   CheckTrue(FEcn.Codepoint(3000, 100000) = TQuicEcn.Ect0, 'with marks');
@@ -676,13 +851,13 @@ begin
   MakeCapable;
   Mark(2, TQuicPacketSpace.ApplicationData, 2000);
   Timeouts(TEcnValidator.SuspendPtos);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
   CheckPhase(TQuicEcnPhase.Retesting, 'retesting from mark 6');
   // mark 5 arrives late: it says nothing of the retest
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 1, 5, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 1, 5, True);
   CheckPhase(TQuicEcnPhase.Retesting, 'still');
   Mark(1, TQuicPacketSpace.ApplicationData, 3000);
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(5, 0, 0), 1, FLastMark, True);
+  Ack(TQuicPacketSpace.ApplicationData, True, Counts(5, 0, 0), 1, FLastMark, True);
   CheckPhase(TQuicEcnPhase.Capable, 'a mark of its own does');
 end;
 
@@ -693,27 +868,6 @@ begin
   CheckPhase(TQuicEcnPhase.Unknown, 'unknown');
   AckAll(1);
   CheckPhase(TQuicEcnPhase.Capable, 'one of its marks is enough');
-end;
-
-procedure TTestQuicEcnValidator.TestTheSuspensionTravelsWithThePath;
-var
-  LPath: TEcnPathState;
-begin
-  MakeCapable;
-  Timeouts(TEcnValidator.SuspendPtos);
-  FEcn.SavePath(LPath);
-  FEcn.Restart;
-  CheckPhase(TQuicEcnPhase.Testing, 'the new path tests');
-  FEcn.RestorePath(LPath);
-  CheckPhase(TQuicEcnPhase.Suspended, 'the path left is suspended when it is back');
-  // a retest travels too
-  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(3, 0, 0), 0, 0, True);
-  CheckPhase(TQuicEcnPhase.Retesting, 'retesting');
-  FEcn.SavePath(LPath);
-  FEcn.Restart;
-  CheckPhase(TQuicEcnPhase.Testing, 'not a retest on the new path');
-  FEcn.RestorePath(LPath);
-  CheckPhase(TQuicEcnPhase.Retesting, 'and back');
 end;
 
 { TTestQuicEcnReceiveCounts }
@@ -927,6 +1081,31 @@ begin
   FPair.Connect;
   CheckTrue(FPair.Handshake(FBudget), 'completes');
   FPair.RunFor(1000000);
+end;
+
+procedure TTestQuicEcn.FailAMoveOfTheServer;
+var
+  LFrames: TArray<TQuicFrame>;
+  LId: UInt64;
+  LData: TBytes;
+  LSteps: Int32;
+begin
+  FPair.RunFor(500000);
+  FPair.Link.Block(TQuicSide.Client, True);
+  FPair.Link.Block(TQuicSide.Server, True);
+  SetLength(LFrames, 1);
+  LFrames[0] := TSupportQuicWire.Frame(TQuicFrameKind.Ping);
+  // a number above the client's, and near enough for the client's later ones to be read
+  FPair.InjectFrom(TQuicSide.Server, Victim, TSupportQuicWire.Forge(TQuicSide.Server,
+    TQuicPacketType.OneRtt, 100, LFrames, nil, 100));
+  // something of the server's in flight there, for its probe timeouts
+  StartDownload(2000, LId, LData);
+  LSteps := 0;
+  while (FPair.EventCount(TQuicSide.Server,
+    TQuicConnectionEventKind.PathValidationFailed) = 0) and (LSteps < 1000) and FPair.Step do
+    Inc(LSteps);
+  CheckEquals(1, FPair.EventCount(TQuicSide.Server,
+    TQuicConnectionEventKind.PathValidationFailed), 'the validation failed');
 end;
 
 procedure TTestQuicEcn.PrepareResumption(AMode: TSupportQuicEcnMode);
@@ -1268,27 +1447,56 @@ begin
   CheckEquals(2, Seen(TQuicSide.Server, 'capable'), 'capable again');
 end;
 
-procedure TTestQuicEcn.TestAFailedMoveRestoresTheStateOfThePathLeft;
-var
-  LFrames: TArray<TQuicFrame>;
+procedure TTestQuicEcn.TestAFailedMoveTestsThePathReturnedToAgain;
 begin
   Establish(TSupportQuicEcnMode.Pass, True);
   CheckTrue(Transfer(20000), 'a transfer');
   CheckEquals(1, Seen(TQuicSide.Server, 'capable'), 'capable first');
-  // a copy from another address moves the server, which tests again there; nobody answers,
-  // and the client, whose packet numbers the copy's would put out, says nothing more
-  FPair.RunFor(500000);
-  FPair.Link.Block(TQuicSide.Client, True);
-  FPair.Link.Block(TQuicSide.Server, True);
-  SetLength(LFrames, 1);
-  LFrames[0] := TSupportQuicWire.Frame(TQuicFrameKind.Ping);
-  FPair.InjectFrom(TQuicSide.Server, Victim, TSupportQuicWire.Forge(TQuicSide.Server,
-    TQuicPacketType.OneRtt, 5000, LFrames, nil, 100));
-  CheckEquals(1, Seen(TQuicSide.Server, 'testing'), 'testing at the new address');
-  FPair.RunFor(10000000);
-  CheckEquals(1, FPair.EventCount(TQuicSide.Server,
-    TQuicConnectionEventKind.PathValidationFailed), 'the validation failed');
-  CheckEquals(2, Seen(TQuicSide.Server, 'capable'), 'the state of the path left is back');
+  FailAMoveOfTheServer;
+  CheckEquals('capable,testing', Trail(TQuicSide.Server), 'the path returned to is tested again');
+  FPair.Link.Block(TQuicSide.Client, False);
+  FPair.Link.Block(TQuicSide.Server, False);
+  CheckTrue(Transfer(20000), 'another transfer');
+  // the acknowledgments of it arrive
+  FPair.RunFor(1000000);
+  CheckEquals(2, Seen(TQuicSide.Server, 'capable'), 'and validates');
+end;
+
+procedure TTestQuicEcn.TestAFailedMoveLeavesAFailedPathFailed;
+begin
+  Establish(TSupportQuicEcnMode.Bleach, True);
+  CheckTrue(Transfer(20000), 'a transfer');
+  CheckEquals('failed', Trail(TQuicSide.Server), 'the path bleaches');
+  FailAMoveOfTheServer;
+  CheckEquals('failed,testing,failed', Trail(TQuicSide.Server), 'as it was left');
+end;
+
+procedure TTestQuicEcn.TestAReturnToAPathThatFailedLeavesItFailed;
+var
+  LOld, LNew: TQuicAddress;
+begin
+  Establish(TSupportQuicEcnMode.Bleach, True);
+  CheckTrue(Transfer(20000), 'a transfer');
+  CheckEquals('failed', Trail(TQuicSide.Server), 'the path bleaches');
+  // the other path keeps the codepoints
+  FPair.Link.EcnMode := TSupportQuicEcnMode.Pass;
+  LOld := FPair.ClientAddress;
+  LNew := LOld;
+  LNew.Octets[3] := LNew.Octets[3] + 7;
+  FPair.RebindClient(LNew);
+  FPair.Client.Ping;
+  CheckTrue(Transfer(20000), 'a transfer on the new address');
+  FPair.RunFor(1000000);
+  CheckEquals('failed,testing,capable', Trail(TQuicSide.Server), 'the new path');
+  FPair.RebindClient(LOld);
+  FPair.Client.Ping;
+  FPair.RunFor(1000000);
+  CheckEquals('failed,testing,capable,failed', Trail(TQuicSide.Server), 'the one left');
+  // and back, to the path that was capable
+  FPair.RebindClient(LNew);
+  FPair.Client.Ping;
+  FPair.RunFor(1000000);
+  CheckEquals(2, Seen(TQuicSide.Server, 'testing'), 'is tested, not failed');
 end;
 
 procedure TTestQuicEcn.TestACongestionSignalAboutThePathLeftIsNotOneOfTheNewPath;
@@ -1692,7 +1900,8 @@ begin
   CheckTrue(Transfer(50000), 'a transfer');
   CheckEquals('unknown suspended,testing retest', Trail(TQuicSide.Client), 'client');
   CheckEquals('capable', Trail(TQuicSide.Server), 'server');
-  CheckEquals(0, Seen(TQuicSide.Client, 'failed') + Seen(TQuicSide.Server, 'failed'), 'nothing failed');
+  CheckEquals(0, Seen(TQuicSide.Client, 'failed') + Seen(TQuicSide.Server, 'failed'),
+    'nothing failed');
 end;
 
 procedure TTestQuicEcn.TestZeroRttIsMarkedLikeTheRest;

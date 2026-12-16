@@ -67,8 +67,8 @@ type
     CongestionEvents, LostPackets: Int32;
     /// <summary>The window the spies answer; 0 for that of the controller beneath.</summary>
     FixedWindow: Int64;
-    /// <summary>The pacing rate the spies answer, in bytes a second; 0 for that of the controller
-    /// beneath.</summary>
+    /// <summary>The pacing rate the spies answer, in bytes a second; 0 for that of the
+    /// controller beneath.</summary>
     FixedPacingRate: UInt64;
     constructor Create;
     destructor Destroy; override;

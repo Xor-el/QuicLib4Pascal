@@ -27,8 +27,8 @@ uses
 
 type
   /// <summary>
-  /// Locates test vectors in QuicLib.Tests\Data at runtime. The data root is discovered by walking
-  /// up from the current directory (the app's documents folder on mobile).
+  /// Locates test vectors in QuicLib.Tests\Data at runtime. The data root is discovered by
+  /// walking up from the current directory (the app's documents folder on mobile).
   /// </summary>
   TSupportQuicResourceLoader = class sealed(TObject)
   strict private

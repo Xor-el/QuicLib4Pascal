@@ -22,7 +22,8 @@ uses
 
 type
   /// <summary>The per-version constants of packet protection: RFC 9001 and RFC 9369. Every
-  /// accessor but IsSupported raises EQuicNotSupportedException for any other version.</summary>
+  /// accessor but IsSupported raises EQuicNotSupportedException for any other
+  /// version.</summary>
   TVersionCrypto = class sealed(TObject)
   strict private
     class procedure CheckSupported(AVersion: UInt32); static;

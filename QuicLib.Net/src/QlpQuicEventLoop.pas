@@ -22,6 +22,7 @@ uses
   QlpConnectionPaths,
   QlpIQuicMonotonicClock,
   QlpQuicSystemMonotonicClock,
+  QlpQuicSystemTime,
   QlpIQuicEndpointDriver,
   QlpIQuicNetSocket,
   QlpQuicNetTypes;
@@ -53,8 +54,8 @@ type
     /// <summary>The datagrams one segmented send takes at most, whatever the socket
     /// allows.</summary>
     MaxSegments = 32;
-    /// <summary>The most bytes one segmented send takes: what a system can cut, less room for the
-    /// headers.</summary>
+    /// <summary>The most bytes one segmented send takes: what a system can cut, less room for
+    /// the headers.</summary>
     MaxSegmentedBytes = 65000;
   strict private
   const
@@ -89,9 +90,11 @@ type
     // hands over the datagrams of a run; returns how many
     function Deliver(const ARun: TQuicReceivedRun): Int32;
     // one read of ASocket, at most AWanted datagrams where they are not joined; False when
-    // there was none, else ATaken came
-    function ReadFrom(AIndex, AWanted: Int32; out ATaken: Int32): Boolean;
-    procedure Receive;
+    // there was none, else ATaken came: handed over, or with ADrop dropped and counted by
+    // the run
+    function ReadFrom(AIndex, AWanted: Int32; ADrop: Boolean; out ATaken: Int32): Boolean;
+    // reads what the last wait found readable, up to a batch
+    procedure Receive(ADrop: Boolean);
   public
     /// <summary>A loop on the system's monotonic clock. Raises EQuicArgumentException for a nil
     /// argument.</summary>
@@ -110,8 +113,20 @@ type
     /// </summary>
     procedure RunOnce(AMaxWait: TQuicDuration);
     /// <summary>The first part of a pass: sends, waits as RunOnce does and hands over what
-    /// arrived. A host acts between the two parts to be ahead of the timers.</summary>
+    /// arrived. A host acts between the two parts to be ahead of the timers. The same as Send
+    /// and then ReceiveInput.</summary>
     procedure PollInput(AMaxWait: TQuicDuration);
+    /// <summary>Sends what the driver has to send, up to SendBatch datagrams. A host that takes
+    /// the driver's events here acts on what the send announced before the wait.</summary>
+    procedure Send;
+    /// <summary>Waits as RunOnce does and hands over what arrived, without sending
+    /// first.</summary>
+    procedure ReceiveInput(AMaxWait: TQuicDuration);
+    /// <summary>Sends until the driver has nothing left, waiting at most AMaxWait in all for a
+    /// socket that takes nothing; what is not sent by then stays held, and what arrives
+    /// meanwhile is read and dropped. For the end of a loop, once no connection has more than a
+    /// last datagram to send.</summary>
+    procedure Drain(AMaxWait: TQuicDuration);
     /// <summary>The second part of a pass: hands over the due timers and sends.</summary>
     procedure HandleTimeouts;
     /// <summary>The clock of the instants to pass to the driver and its connections.</summary>
@@ -291,7 +306,8 @@ begin
   until LAt >= ARun.Length;
 end;
 
-function TQuicEventLoop.ReadFrom(AIndex, AWanted: Int32; out ATaken: Int32): Boolean;
+function TQuicEventLoop.ReadFrom(AIndex, AWanted: Int32; ADrop: Boolean;
+  out ATaken: Int32): Boolean;
 var
   LBatched: IQuicBatchReceiveDatagramSocket;
   LSize, LCount, LLength, LI: Int32;
@@ -320,18 +336,22 @@ begin
       if (FRuns[LI].Offset < 0) or (FRuns[LI].Length < 0) or (FRuns[LI].SegmentSize < 0) or
         (FRuns[LI].Offset > System.Length(FReceiveBuffer) - FRuns[LI].Length) then
         raise EQuicArgumentException.CreateRes(@SBadRuns);
-      Inc(ATaken, Deliver(FRuns[LI]));
+      if ADrop then
+        Inc(ATaken)
+      else
+        Inc(ATaken, Deliver(FRuns[LI]));
     end;
     Exit(True);
   end;
   if not FSockets.Socket(AIndex).TryReceive(FReceiveBuffer, LLength, LRemote, LInfo) then
     Exit(False);
-  FDriver.HandleDatagram(FClock.Now, LInfo, FReceiveBuffer, 0, LLength);
+  if not ADrop then
+    FDriver.HandleDatagram(FClock.Now, LInfo, FReceiveBuffer, 0, LLength);
   ATaken := 1;
   Result := True;
 end;
 
-procedure TQuicEventLoop.Receive;
+procedure TQuicEventLoop.Receive(ADrop: Boolean);
 var
   LI, LStep, LCount, LTaken, LRead: Int32;
   LTookOne: Boolean;
@@ -347,7 +367,7 @@ begin
       LI := (FNextSocket + LStep) mod LCount;
       if not FReadable[LI] then
         Continue;
-      if not ReadFrom(LI, ReceiveBatch - LTaken, LRead) then
+      if not ReadFrom(LI, ReceiveBatch - LTaken, ADrop, LRead) then
       begin
         FReadable[LI] := False;
         Continue;
@@ -370,12 +390,22 @@ begin
 end;
 
 procedure TQuicEventLoop.PollInput(AMaxWait: TQuicDuration);
+begin
+  Send;
+  ReceiveInput(AMaxWait);
+end;
+
+procedure TQuicEventLoop.Send;
+begin
+  Flush;
+end;
+
+procedure TQuicEventLoop.ReceiveInput(AMaxWait: TQuicDuration);
 var
   LWait: TQuicDuration;
   LDeadline, LNow: TQuicInstant;
   LWriteIndex: Int32;
 begin
-  Flush;
   LWait := AMaxWait;
   if LWait > MaxWait then
     LWait := MaxWait;
@@ -396,7 +426,28 @@ begin
   else if FCarried then
     LWriteIndex := FSockets.IndexOf(FCarry.Local);
   FSockets.Wait(LWait, LWriteIndex, FReadable);
-  Receive;
+  Receive(False);
+end;
+
+procedure TQuicEventLoop.Drain(AMaxWait: TQuicDuration);
+var
+  LEndsAt, LNow: Int64;
+begin
+  // the system's clock: the wait for room is real time, whatever clock the connections run on
+  LEndsAt := TQuicSystemTime.MonotonicMicros + Int64(AMaxWait);
+  repeat
+    Flush;
+    if FMoreToSend then
+      Continue;
+    if FPendingCount = 0 then
+      Exit;
+    LNow := TQuicSystemTime.MonotonicMicros;
+    if LNow >= LEndsAt then
+      Exit;
+    FSockets.Wait(TQuicDuration(LEndsAt - LNow), FSockets.IndexOf(FPending.Local), FReadable);
+    // a datagram left unread would end every wait at once
+    Receive(True);
+  until False;
 end;
 
 procedure TQuicEventLoop.HandleTimeouts;

@@ -22,7 +22,6 @@ uses
   QlpQuicVarInt,
   QlpQuicWriter,
   QlpIQuicCryptoProvider,
-  QlpQuicPacketHeader,
   QlpPacketBuilder,
   QlpHeaderProtection,
   QlpAckRanges,
@@ -78,6 +77,8 @@ type
   public
     /// <summary>The datagram goes to ABuffer[AOffset], within ACapacity bytes.</summary>
     procedure BeginDatagram(const ABuffer: TBytes; AOffset, ACapacity: Int32);
+    /// <summary>The bytes of the smallest packet worth beginning with AParameters.</summary>
+    class function SmallestSize(const AParameters: TPacketParameters): Int32; static;
     /// <summary>Whether a packet with AParameters fits after the open one, if any, with at
     /// least MinPayload bytes of payload.</summary>
     function CanBegin(const AParameters: TPacketParameters): Boolean;
@@ -152,11 +153,16 @@ begin
       System.Length(AParameters.Token));
 end;
 
+class function TPacketizer.SmallestSize(const AParameters: TPacketParameters): Int32;
+begin
+  Result := HeaderSize(AParameters) + MinPayload + AParameters.PacketKey.TagSize;
+end;
+
 function TPacketizer.CanBegin(const AParameters: TPacketParameters): Boolean;
 var
   LNeeded: Int32;
 begin
-  LNeeded := HeaderSize(AParameters) + MinPayload + AParameters.PacketKey.TagSize;
+  LNeeded := SmallestSize(AParameters);
   // the open packet still needs its tag and at most three bytes of sample padding
   if FOpen then
     Inc(LNeeded, FTagSize + SampleDistance);

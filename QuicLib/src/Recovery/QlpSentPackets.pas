@@ -50,8 +50,8 @@ type
     /// <summary>A path MTU probe (RFC 9000 14.4): its loss says the size did not pass, not that
     /// the network is congested.</summary>
     MtuProbe: Boolean;
-    /// <summary>0, or the mark of a packet sent with the ECT(0) codepoint (RFC 9000 13.4): marks
-    /// are numbered in the order the packets went, over all paths.</summary>
+    /// <summary>0, or the mark of a packet sent with the ECT(0) codepoint (RFC 9000 13.4):
+    /// marks are numbered in the order the packets went, over all paths.</summary>
     EcnMark: UInt64;
     /// <summary>What the delivery rate estimator stamps on a packet in flight when it is sent
     /// (draft-ietf-ccwg-bbr 4.1.2.1.2): the bytes delivered over the connection's life
@@ -84,6 +84,8 @@ type
     /// <summary>The packets not in flight kept at most; the oldest is forgotten
     /// first.</summary>
     MaxNotInFlight = 256;
+    /// <summary>The packets taken out of flight that TryShedReleased leaves.</summary>
+    MaxReleased = 1024;
   strict private const
     // the first number skipped is below 2^6, each later one in [2^n, 2^(n+1))
     FirstSkipExponent = 6;
@@ -102,9 +104,9 @@ type
     end;
   var
     FSlots: TArray<TSlot>;
-    FHead, FCount, FLive, FAckElicitingInFlight, FNotInFlight: Int32;
+    FHead, FCount, FLive, FAckElicitingInFlight, FNotInFlight, FReleased: Int32;
     FBytesInFlight: Int64;
-    FNextNumber, FSkipAt, FNotInFlightFloor: UInt64;
+    FNextNumber, FSkipAt, FNotInFlightFloor, FReleasedFloor: UInt64;
     FPendingAck: Boolean;
     FRandom: IQuicRandom;
     FRandomBytes: TBytes;
@@ -137,9 +139,13 @@ type
     /// one before it.</summary>
     function FollowsAck(AIndex: Int32): Boolean;
     /// <summary>Takes a live packet in flight out of flight, as sent on a path left behind (RFC
-    /// 9000 9.4): its bytes no longer count, and it stays for its frames and is never forgotten
-    /// for want of room. No effect on a packet not in flight.</summary>
+    /// 9000 9.4): its bytes no longer count, and it stays for its frames, outside the cap on
+    /// packets not in flight; beyond MaxReleased, TryShedReleased gives up the oldest. No
+    /// effect on a packet not in flight.</summary>
     procedure ReleaseFlight(AIndex: Int32);
+    /// <summary>While more than MaxReleased packets taken out of flight are kept, resolves the
+    /// oldest of them and gives it, so that the caller can repeat what it carried.</summary>
+    function TryShedReleased(out APacket: TSentPacket): Boolean;
     /// <summary>Resolves a live slot, as acknowledged or not.</summary>
     procedure Remove(AIndex: Int32; AAcknowledged: Boolean);
     /// <summary>Drops dead slots; indexes change.</summary>
@@ -334,6 +340,25 @@ begin
     Dec(FAckElicitingInFlight);
   FSlots[LAt].Packet.InFlight := False;
   FSlots[LAt].Released := True;
+  Inc(FReleased);
+  if FSlots[LAt].Packet.Number < FReleasedFloor then
+    FReleasedFloor := FSlots[LAt].Packet.Number;
+end;
+
+function TSentPackets.TryShedReleased(out APacket: TSentPacket): Boolean;
+var
+  LI: Int32;
+begin
+  Result := FReleased > MaxReleased;
+  if not Result then
+    Exit;
+  // the floor only rises between releases, so repeated calls scan each slot once
+  LI := IndexFrom(FReleasedFloor);
+  while not (FSlots[Position(LI)].Live and FSlots[Position(LI)].Released) do
+    Inc(LI);
+  APacket := FSlots[Position(LI)].Packet;
+  FReleasedFloor := APacket.Number + 1;
+  Remove(LI, False);
 end;
 
 procedure TSentPackets.Remove(AIndex: Int32; AAcknowledged: Boolean);
@@ -351,7 +376,9 @@ begin
     if FSlots[LAt].Packet.AckEliciting then
       Dec(FAckElicitingInFlight);
   end
-  else if not FSlots[LAt].Released then
+  else if FSlots[LAt].Released then
+    Dec(FReleased)
+  else
     Dec(FNotInFlight);
   if not (AAcknowledged or FSlots[LAt].FollowsAck) then
     Exit;
@@ -396,6 +423,7 @@ begin
   FLive := 0;
   FAckElicitingInFlight := 0;
   FNotInFlight := 0;
+  FReleased := 0;
   FBytesInFlight := 0;
   FPendingAck := False;
 end;

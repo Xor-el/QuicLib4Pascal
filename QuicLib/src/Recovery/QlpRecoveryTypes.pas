@@ -34,10 +34,6 @@ type
     PersistentCongestion: Boolean;
     /// <summary>The frame raised the largest number acknowledged of its space.</summary>
     LargestIncreased: Boolean;
-    /// <summary>The packets it newly acknowledged that were sent marked.</summary>
-    NewlyAckedMarked: UInt64;
-    /// <summary>The largest mark among them, 0 when none.</summary>
-    LargestNewMark: UInt64;
     /// <summary>When the largest packet it newly acknowledged was sent, and whether that was on
     /// the path in use; not set when none was.</summary>
     LargestSentAt: TQuicInstant;

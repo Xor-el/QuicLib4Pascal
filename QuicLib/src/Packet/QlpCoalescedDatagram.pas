@@ -22,9 +22,9 @@ uses
 
 type
   /// <summary>
-  /// Walks the packets coalesced into one datagram (RFC 9000 12.2). A packet that cannot be parsed
-  /// ends the walk, as where the next one starts is unknown; a packet whose Destination Connection
-  /// ID differs from the first one's is skipped. Pass it by var.
+  /// Walks the packets coalesced into one datagram (RFC 9000 12.2). A packet that cannot be
+  /// parsed ends the walk, as where the next one starts is unknown; a packet whose Destination
+  /// Connection ID differs from the first one's is skipped. Pass it by var.
   /// </summary>
   TCoalescedDatagram = record
   strict private

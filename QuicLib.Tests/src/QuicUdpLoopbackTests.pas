@@ -108,6 +108,7 @@ type
     /// dual-stack socket.</summary>
     function SetsDontFragmentOnADualStackSocket: Boolean; virtual; abstract;
   published
+    procedure TestAnUnreachableReportDoesNotFailAReceive;
     procedure TestAnIPv4DatagramGoesBothWays;
     procedure TestAnIPv6DatagramGoesBothWays;
     procedure TestAnEmptyDatagramIsReceived;
@@ -248,6 +249,7 @@ type
     procedure TestAShorterDatagramEndsTheBatch;
     procedure TestADatagramThatCannotJoinGoesNext;
     procedure TestAHeldBatchGoesWhenTheSocketIsWritable;
+    procedure TestADrainDoesNotSpinOnADatagramWaiting;
     procedure TestACarriedDatagramGoesAfterTheBatchHeld;
     procedure TestALimitOfOneSendsEachDatagramAlone;
     procedure TestAHeldBatchGoesOneByOneOnceTheSocketStopsSegmenting;
@@ -313,6 +315,7 @@ type
     procedure TestABatchedReadOfNoRunsEndsThePass;
     procedure TestARunThatIsNotInTheBufferIsRefused;
     procedure TestAFloodOnOneSocketDoesNotHoldBackAnother;
+    procedure TestADrainReadsABatchedSocketInBatches;
   end;
 
   /// <summary>The socket sets: over one socket of any kind, and over UDP sockets.</summary>
@@ -490,6 +493,13 @@ begin
   CheckTrue(Receive(LFirst, LReceived, LRemote), 'received back');
   CheckEqualBytes('the answer arrives', LData, LReceived);
   CheckSameAddress(LSecond.LocalAddress, LRemote, 'the answer is from the second socket');
+end;
+
+procedure TQuicUdpSocketTestBase.TestAnUnreachableReportDoesNotFailAReceive;
+begin
+  CheckTrue(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.NetworkUnreachableError), 'network');
+  CheckTrue(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.HostUnreachableError), 'host');
+  CheckFalse(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.NotSocketError), 'no socket');
 end;
 
 procedure TQuicUdpSocketTestBase.TestAnIPv4DatagramGoesBothWays;
@@ -1543,7 +1553,8 @@ type
 
   /// <summary>A memory socket that also reads in batches: the runs a test scripts, at most
   /// PerRead to a read, each at a place of its own in the buffer. It notes what each read
-  /// gave it.</summary>
+  /// gave it. With a BatchSize above 0 it refuses TryReceive, as a socket that joins received
+  /// datagrams does.</summary>
   TScriptedBatchSocket = class(TSupportQuicMemorySocket, IQuicDatagramSocket,
     IQuicBatchReceiveDatagramSocket)
   strict private
@@ -1560,6 +1571,8 @@ type
     /// <summary>A run of ALength bytes in datagrams of ASegmentSize; the bytes of the AIndex-th
     /// run are those of TQueuedDriver.Datagram(AIndex, ALength).</summary>
     procedure Script(ALength, ASegmentSize: Int32);
+    function TryReceive(const ABuffer: TBytes; out ALength: Int32; out ARemote: TQuicAddress;
+      out AInfo: TQuicDatagramInfo): Boolean;
     function BatchBufferSize: Int32;
     function TryReceiveBatch(const ABuffer: TBytes; var ARuns: array of TQuicReceivedRun;
       out ACount: Int32): Boolean;
@@ -1597,6 +1610,14 @@ begin
   LRun.Info.Ecn := TQuicEcn.Ect0;
   SetLength(FRuns, System.Length(FRuns) + 1);
   FRuns[High(FRuns)] := LRun;
+end;
+
+function TScriptedBatchSocket.TryReceive(const ABuffer: TBytes; out ALength: Int32;
+  out ARemote: TQuicAddress; out AInfo: TQuicDatagramInfo): Boolean;
+begin
+  if FBatchSize > 0 then
+    raise EQuicNotSupportedException.Create('read it with TryReceiveBatch');
+  Result := inherited TryReceive(ABuffer, ALength, ARemote, AInfo);
 end;
 
 function TScriptedBatchSocket.BatchBufferSize: Int32;
@@ -1702,6 +1723,35 @@ begin
     until LAt >= ARunLengths[LRun];
   end;
   CheckEquals(LIndex, System.Length(LDriver.Received), 'no datagram more');
+end;
+
+procedure TTestQuicEventLoopBatches.TestADrainReadsABatchedSocketInBatches;
+var
+  LSocket, LPeer: TSupportQuicMemorySocket;
+  LPeerSocket: IQuicDatagramSocket;
+  LData: TBytes;
+begin
+  // one datagram to send, which the socket has no room for, while others arrive
+  FreeAndNil(FLoop);
+  FDriver := TQueuedDriver.Create(TArray<Int32>.Create(1200),
+    TArray<TQuicAddress>.Create(TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 4433)),
+    TArray<TQuicAddress>.Create(TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 1000)),
+    TArray<TQuicEcn>.Create(TQuicEcn.Ect0));
+  FLoop := TQuicEventLoop.Create(FDriver,
+    TQuicSingleSocketSet.Create(FSocket) as IQuicDatagramSocketSet);
+  LSocket := FSocket as TScriptedBatchSocket;
+  LPeer := TSupportQuicMemorySocket.Create(
+    TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, ScriptedPort));
+  LPeerSocket := LPeer;
+  TSupportQuicMemorySocket.Join(LPeer, LSocket);
+  LSocket.SetWritable(False);
+  // what makes the wait report the socket readable
+  SetLength(LData, 32);
+  LPeer.TrySend(LData, 0, System.Length(LData), LSocket.LocalAddress, TQuicEcn.NotEct);
+  Script(900, 900);
+  FLoop.Drain(10000);
+  CheckTrue((FSocket as TScriptedBatchSocket).BatchReads > 0, 'read in batches');
+  CheckEquals(0, System.Length((FDriver as TQueuedDriver).Received), 'and dropped');
 end;
 
 procedure TTestQuicEventLoopBatches.TestARunIsHandedOverAsItsDatagrams;
@@ -2094,6 +2144,30 @@ begin
   CheckEquals(2, Memory.WriteWaitsAtFlip, 'both waits asked for room');
   CheckEquals(3, Memory.CallSegments(Memory.Calls - 1), 'the whole batch');
   CheckSent;
+end;
+
+procedure TTestQuicEventLoopSegments.TestADrainDoesNotSpinOnADatagramWaiting;
+var
+  LPeer: TSupportQuicMemorySocket;
+  LPeerSocket: IQuicDatagramSocket;
+  LData: TBytes;
+  LPasses: Int32;
+begin
+  Queue(1200, 2);
+  Start(32);
+  LPeer := TSupportQuicMemorySocket.Create(
+    TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 4434));
+  LPeerSocket := LPeer;
+  TSupportQuicMemorySocket.Join(LPeer, Memory);
+  Memory.SetWritable(False);
+  // a wait that blocks as one on a real socket does
+  Memory.SetInstant(False);
+  SetLength(LData, 32);
+  LPeer.TrySend(LData, 0, System.Length(LData), Memory.LocalAddress, TQuicEcn.NotEct);
+  LPasses := Memory.Passes;
+  FLoop.Drain(50000);
+  CheckTrue(Memory.Passes - LPasses < 16, 'the datagram was read, not waited on');
+  CheckEquals(0, Memory.Waiting, 'and none is left');
 end;
 
 procedure TTestQuicEventLoopSegments.TestACarriedDatagramGoesAfterTheBatchHeld;

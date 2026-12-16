@@ -53,8 +53,8 @@ type
   TCryptoRefusal = (None, NotSupported, Alert);
 
   /// <summary>
-  /// A TlsLib provider that forwards to a real one, counts what reaches it, keeps the secrets it
-  /// was given, and refuses creation on demand.
+  /// A TlsLib provider that forwards to a real one, counts what reaches it, keeps the secrets
+  /// it was given, and refuses creation on demand.
   /// </summary>
   TCountingCryptoProvider = class(TInterfacedObject, ICryptoProvider, ICryptoPrimitives)
   strict private
@@ -91,8 +91,8 @@ type
     function HasHardwareAes: Boolean;
   end;
 
-  /// <summary>The forwarder over TlsLib: what reaches the supplied provider, how secrets travel,
-  /// and the packet and header key behaviour.</summary>
+  /// <summary>The forwarder over TlsLib: what reaches the supplied provider, how secrets
+  /// travel, and the packet and header key behaviour.</summary>
   TTestDefaultQuicCryptoProvider = class(TQuicLibTestCaseBase)
   strict private
   var

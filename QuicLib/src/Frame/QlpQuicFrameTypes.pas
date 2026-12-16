@@ -34,7 +34,6 @@ type
     NewToken = UInt64($07);
     // $08 to $0F: the base plus the StreamXxxBit flags (RFC 9000 19.8)
     Stream = UInt64($08);
-    StreamLast = UInt64($0F);
     StreamFinBit = UInt64($01);
     StreamLengthBit = UInt64($02);
     StreamOffsetBit = UInt64($04);

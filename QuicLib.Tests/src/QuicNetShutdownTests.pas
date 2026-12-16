@@ -146,6 +146,7 @@ type
     FBuffer: TBytes;
     FSinkFailures: string;
     FResolver: IQuicPeerVerdictResolver;
+    FAborter: TSupportQuicCallThread;
     FParked: array [0 .. 2] of IQuicNetConnection;
     // what the methods run inside the resolver measured
     FInnerMs: array [0 .. 1] of Int64;
@@ -163,6 +164,9 @@ type
     procedure DoConnectParked;
     procedure DoCloseClientLong;
     procedure DoCloseClientWithoutGrace;
+    procedure DoAbortClient;
+    // called inside the close of the client's socket: an Abort on another thread
+    procedure AbortInSocketClose;
     procedure DoWatchOccupied;
     // called inside the close of the client's socket: lets the held resolver go and waits for
     // its worker to be done with the answer
@@ -210,6 +214,7 @@ type
   published
     procedure TestCloseOfAnIdleOwnerWakesItsThread;
     procedure TestCloseIsGraceful;
+    procedure TestAnAbortDuringACloseWakesNoClosedSocket;
     procedure TestCloseWithAShortGraceClosesTheConnection;
     procedure TestABlockedReadIsReleasedByClose;
     procedure TestCallsAfterCloseRaiseClosed;
@@ -1468,6 +1473,34 @@ end;
 procedure TTestQuicNetShutdown.DoConnectParked;
 begin
   FPair.Connect;
+end;
+
+procedure TTestQuicNetShutdown.DoAbortClient;
+begin
+  FPair.Client.Abort;
+end;
+
+procedure TTestQuicNetShutdown.AbortInSocketClose;
+begin
+  FAborter := TSupportQuicCallThread.Create(DoAbortClient);
+  // it waits for the end of the loop, which this close holds back; long enough to reach a wake
+  FAborter.Returned(ShortMs);
+end;
+
+procedure TTestQuicNetShutdown.TestAnAbortDuringACloseWakesNoClosedSocket;
+begin
+  FPair := TSupportQuicNetPair.Create;
+  FAborter := nil;
+  FPair.ClientSocket.SetCloseHook(AbortInSocketClose);
+  try
+    FPair.Client.Close;
+    CheckNotNull(FAborter, 'the abort ran inside the close');
+    CheckTrue(FAborter.Returned(TSupportQuicNetPair.TimeoutMs), 'and ended');
+    CheckEquals(0, FPair.ClientSocket.CallsAfterClose, 'no call after the close');
+  finally
+    FPair.ClientSocket.SetCloseHook(nil);
+    FreeAndNil(FAborter);
+  end;
 end;
 
 procedure TTestQuicNetShutdown.DoCloseClientLong;

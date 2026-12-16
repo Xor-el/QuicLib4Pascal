@@ -170,7 +170,8 @@ type
     /// routine has run.</summary>
     procedure Close(AAbort: Boolean);
     /// <summary>A close by a closer that is ASelf this thread, as the pumper's own close of
-    /// ReleaseOwner is, or another thread; the pass that ends it, and the exit routine.</summary>
+    /// ReleaseOwner is, or another thread; the pass that ends it, and the exit
+    /// routine.</summary>
     procedure CloseBy(ASelf: Boolean);
 
     // the posting routines, from the test thread
@@ -193,8 +194,8 @@ type
     function Write(AConnection: TQuicNetConnectionState; AStream: TQuicNetStreamState;
       const AData: TBytes; AWaited: Boolean): TQuicNetRequest;
     /// <summary>SendDatagram without a wait: the critical section of TQuicNetCore.SendDatagram,
-    /// which counts the charge and posts in one step. Raises as it does for a lost connection or
-    /// a closed owner.</summary>
+    /// which counts the charge and posts in one step. Raises as it does for a lost connection
+    /// or a closed owner.</summary>
     function SendDatagram(AConnection: TQuicNetConnectionState;
       const AData: TBytes): TQuicDatagramSendResult;
     /// <summary>TryReceiveDatagram without a wait.</summary>
@@ -210,10 +211,11 @@ type
     /// <summary>CloseConnection, with the state it marks before posting.</summary>
     procedure CloseConnection(AConnection: TQuicNetConnectionState; ACode: UInt64;
       const AReason: TBytes);
-    /// <summary>TryAccept without a wait: the oldest server connection offered; nil when there is
-    /// none.</summary>
+    /// <summary>TryAccept without a wait: the oldest server connection offered; nil when there
+    /// is none.</summary>
     function Accept: TQuicNetConnectionState;
-    /// <summary>The release of a stream handle; ALastHandle when it is the connection's last.</summary>
+    /// <summary>The release of a stream handle; ALastHandle when it is the connection's
+    /// last.</summary>
     procedure ReleaseStream(AConnection: TQuicNetConnectionState; AStream: TQuicNetStreamState;
       ALastHandle: Boolean);
     /// <summary>The release of the last handle of a connection.</summary>

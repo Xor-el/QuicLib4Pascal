@@ -90,9 +90,9 @@ type
   end;
 
   /// <summary>
-  /// The streams with data to send, the most urgent first (the lowest urgency value). Among equal
-  /// urgency, lost data goes first; then the streams sent whole one after another, in ID order;
-  /// then the incremental ones in turns. Single-threaded.
+  /// The streams with data to send, the most urgent first (the lowest urgency value). Among
+  /// equal urgency, lost data goes first; then the streams sent whole one after another, in ID
+  /// order; then the incremental ones in turns. Single-threaded.
   /// </summary>
   TStreamPriorityHeap = class sealed(TObject)
   strict private

@@ -32,8 +32,8 @@ uses
   QuicLibTestBase;
 
 type
-  /// <summary>CRYPTO reassembly per level, its buffer limit and the PROTOCOL_VIOLATION checks of
-  /// RFC 9001 4.1.3.</summary>
+  /// <summary>CRYPTO reassembly per level, its buffer limit and the PROTOCOL_VIOLATION checks
+  /// of RFC 9001 4.1.3.</summary>
   TTestQuicCryptoStreams = class(TQuicLibTestCaseBase)
   strict private
   var

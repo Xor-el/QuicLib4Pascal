@@ -115,7 +115,6 @@ type
     function Contiguous: UInt64;
 
     property State: TRecvStreamState read FState;
-    property HasFinalSize: Boolean read FHasFinalSize;
     property FinalSize: UInt64 read FFinalSize;
     /// <summary>Whether the application stopped the stream.</summary>
     property Stopped: Boolean read FStopped;

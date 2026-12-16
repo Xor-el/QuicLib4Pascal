@@ -67,6 +67,8 @@ TlsLib4Pascal's anti-replay record, used by `TQuicLib` servers, is held in memor
 | An eighth of it (16), at least 1 | The running handshakes one validated source may hold: an IPv4 address, or the first 64 bits of an IPv6 one |
 | `HandshakeTimeoutMs` = 10000 | A handshake not complete by then is closed |
 
+A handshake that fails or is closed before it is offered, by either side, keeps its places in both bounds until its closing or draining period is over, about three probe timeouts (RFC 9000 10.2), so closing at once frees nothing.
+
 In every case, an unvalidated address is sent at most three times what it sent (RFC 9000 8.1). Spoofed senders can hold at most half the backlog, and one source at most an eighth of it.
 
 Plan for:
@@ -102,7 +104,7 @@ QUIC-side only. TLS is 1.3 only. Packets are protected with an AEAD and header p
 
 ## Left to the application
 
-- **The number of established connections.** The library does not cap it. Each can hold up to its connection window of unread data and as much again waiting to be sent, so cap what you accept.
+- **The number of established connections.** The library does not cap it. Each can hold up to its connection window of unread data, the send buffer (`WithSendBufferLimit`) of data not yet acknowledged and, where datagrams are enabled, its datagram queues; with `TQuicServer` add up to `MaxUnsentPerStream` for every stream being written. Cap what you accept.
 - **Idle and slow peers.** The idle timeout (30 s) ends a silent peer, not one that keeps sending a little. Set your own deadlines.
 - **Rate limiting and packet floods.** Use the network in front of the server.
 - **Reading and accepting.** Untaken connections hold backlog places; unread streams hold memory.

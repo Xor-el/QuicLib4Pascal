@@ -23,8 +23,9 @@ uses
 
 type
   /// <summary>
-  /// A Version Negotiation packet (RFC 8999 6, RFC 9000 17.2.1) as TryParse read it. Offsets index
-  /// the array that was parsed. Its connection IDs may be up to 255 bytes. Pass by const or var.
+  /// A Version Negotiation packet (RFC 8999 6, RFC 9000 17.2.1) as TryParse read it. Offsets
+  /// index the array that was parsed. Its connection IDs may be up to 255 bytes. Pass by const
+  /// or var.
   /// </summary>
   TQuicVersionNegotiationPacket = record
   strict private

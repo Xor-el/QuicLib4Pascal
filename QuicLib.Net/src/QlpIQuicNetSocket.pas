@@ -23,18 +23,19 @@ uses
 type
   /// <summary>
   /// A bound, non-blocking datagram socket with its own wait, which an event loop drives. One
-  /// thread uses it, except for Wake. Per-datagram and per-path errors are absorbed: they are for
-  /// loss recovery and timeouts to handle.
+  /// thread uses it, except for Wake. Per-datagram and per-path errors are absorbed: they are
+  /// for loss recovery and timeouts to handle.
   /// </summary>
   IQuicDatagramSocket = interface(IInterface)
     ['{9B2E6C41-0D8A-4F75-B3C9-71A5E4D286F0}']
-    /// <summary>The bound address, with the port the system chose when 0 was asked for.</summary>
+    /// <summary>The bound address, with the port the system chose when 0 was asked
+    /// for.</summary>
     function LocalAddress: TQuicAddress;
     /// <summary>Sends AData[AOffset .. AOffset + ALength) as one datagram to ARemote with the
     /// ECN codepoint AEcn in its IP header. A socket without the Ecn capability sends it as
     /// NotEct, and so does one whose system refuses the mark. A system may refuse a send marked
-    /// CE, and then sends it unmarked, which the receiver reads as NotEct, not as lost; the core
-    /// sends only ECT(0).</summary>
+    /// CE, and then sends it unmarked, which the receiver reads as NotEct, not as lost; the
+    /// core sends only ECT(0).</summary>
     function TrySend(const AData: TBytes; AOffset, ALength: Int32; const ARemote: TQuicAddress;
       AEcn: TQuicEcn): TQuicDatagramSendStatus;
     /// <summary>
@@ -58,8 +59,8 @@ type
     /// <summary>Fixed when the socket was opened.</summary>
     function Capabilities: TQuicDatagramSocketCapabilities;
     /// <summary>Ends the current or the next Wait. Safe from any thread; never raises, never
-    /// blocks and never calls into QuicLib; any lock it takes is held inside it only. A wake the
-    /// system cannot take counts as made already or is lost, so a wait should be
+    /// blocks and never calls into QuicLib; any lock it takes is held inside it only. A wake
+    /// the system cannot take counts as made already or is lost, so a wait should be
     /// bounded.</summary>
     procedure Wake;
     /// <summary>Closes the socket; never raises. No other call may follow, Wake
@@ -79,8 +80,8 @@ type
     /// the last possibly shorter, all to ARemote with AEcn. WouldBlock: none was sent. Dropped:
     /// all are lost. Sent: all were sent, or, when the system refused the segmented send, at
     /// least the first went and the others followed one by one until one was not sent (it and
-    /// the rest are lost, as Dropped). Raises EQuicArgumentException for a span out of range, when
-    /// ASegmentSize or ALength is below 1, the count of datagrams is above SegmentLimit or
+    /// the rest are lost, as Dropped). Raises EQuicArgumentException for a span out of range,
+    /// when ASegmentSize or ALength is below 1, the count of datagrams is above SegmentLimit or
     /// ALength above TQuicEventLoop.MaxSegmentedBytes, the most the event loop sends.</summary>
     function TrySendSegments(const AData: TBytes; AOffset, ALength, ASegmentSize: Int32;
       const ARemote: TQuicAddress; AEcn: TQuicEcn): TQuicDatagramSendStatus;

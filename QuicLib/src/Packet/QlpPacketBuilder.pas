@@ -25,8 +25,9 @@ uses
 
 type
   /// <summary>
-  /// Writes the header of one packet, then patches the Length field once the payload is written.
-  /// The payload goes through the same writer between TryBegin and TryFinish. Pass by var.
+  /// Writes the header of one packet, then patches the Length field once the payload is
+  /// written. The payload goes through the same writer between TryBegin and TryFinish. Pass by
+  /// var.
   /// </summary>
   TPacketBuilder = record
   strict private
@@ -39,9 +40,9 @@ type
     FPnLength: Int32;
   public
     /// <summary>
-    /// An Initial, 0-RTT or Handshake header; only an Initial takes a token. AQuicBit is the 0x40
-    /// bit, which may be cleared only for a peer that accepts either value (RFC 9287 3.1). False,
-    /// with the writer unmoved, when the header does not fit.
+    /// An Initial, 0-RTT or Handshake header; only an Initial takes a token. AQuicBit is the
+    /// 0x40 bit, which may be cleared only for a peer that accepts either value (RFC 9287 3.1).
+    /// False, with the writer unmoved, when the header does not fit.
     /// </summary>
     class function TryBeginLong(var AWriter: TQuicWriter; AVersion: UInt32;
       APacketType: TQuicPacketType; AQuicBit: Boolean; const ADcid, AScid, AToken: TBytes;

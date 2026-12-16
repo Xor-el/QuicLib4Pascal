@@ -29,7 +29,6 @@ uses
   QlpQuicVersions,
   QlpQuicConnectionHandle,
   QlpQuicConnectionTypes,
-  QlpQuicPacketHeader,
   QlpQuicTraceTypes,
   QlpIQuicTraceSink,
   QlpQuicNetTypes,
@@ -150,9 +149,9 @@ type
     class function TryResolve(const AHost: string; APort: UInt16;
       const AResolver: IQuicHostResolver; out AAddress: TQuicAddress;
       out AError: TQuicResolveError): Boolean; overload; static;
-    /// <summary>Asks for room for the bursts of a transfer, of which the system may grant
-    /// less, and writes one line with the sizes it then reports.</summary>
-    // a UDP socket on AAddress with the buffers the tests need, which it reports
+    /// <summary>A UDP socket on AAddress that asks for room for the bursts of a transfer,
+    /// of which the system may grant less, and writes one line with the sizes it then
+    /// reports.</summary>
     class function OpenSocket(const AAddress: TQuicAddress): IQuicDatagramSocket; static;
     /// <summary>One line that a script reads what a connection did from.</summary>
     class function ResultLine(const ARole: string; const AInfo: TQuicNetConnectionInfo;

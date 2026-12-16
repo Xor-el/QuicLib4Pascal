@@ -25,9 +25,9 @@ uses
 
 type
   /// <summary>
-  /// Objects found by a short byte string, such as a connection ID, which a peer may choose: the
-  /// keys are spread by a randomly keyed universal hash, so that they cannot be made to collide.
-  /// The objects are not owned. Single-threaded.
+  /// Objects found by a short byte string, such as a connection ID, which a peer may choose:
+  /// the keys are spread by a randomly keyed universal hash, so that they cannot be made to
+  /// collide. The objects are not owned. Single-threaded.
   /// </summary>
   TQuicRouteMap<T: class> = class sealed(TObject)
   public const

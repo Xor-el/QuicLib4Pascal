@@ -18,9 +18,9 @@ interface
 type
   /// <summary>
   /// Objects held by a UInt64 key, in an open-addressed table whose size follows their number.
-  /// Where a key goes depends on the salt, so that whoever chooses keys without knowing it cannot
-  /// make them collide. Destroying the map frees the objects; Remove leaves them to the caller.
-  /// Single-threaded.
+  /// Where a key goes depends on the salt, so that whoever chooses keys without knowing it
+  /// cannot make them collide. Destroying the map frees the objects; Remove leaves them to the
+  /// caller. Single-threaded.
   /// </summary>
   TUInt64Map<T: class> = class sealed(TObject)
   strict private

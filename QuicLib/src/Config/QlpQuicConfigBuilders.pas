@@ -33,8 +33,6 @@ uses
   QlpIQuicTraceSink,
   QlpQuicPacketHeader,
   QlpIQuicSecretBuffer,
-  QlpQuicSecretBuffer,
-  QlpQuicSecureMemory,
   QlpIQuicWallClock,
   QlpQuicSystemWallClock,
   QlpIConnectionIdGenerator,
@@ -151,7 +149,6 @@ type
     FPreferredAddressIpv4, FPreferredAddressIpv6: TQuicAddress;
     FMaxIncoming: Int32;
     FLimits: TQuicIncomingBufferLimits;
-  public
     class procedure CheckLifetime(AValue: UInt64; const AName: string); static;
   public
     /// <summary>Raises EQuicArgumentException for a nil factory.</summary>

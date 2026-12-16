@@ -38,6 +38,7 @@ uses
   QlpQuicNetTypes,
   QlpQuicNetStates,
   QlpQuicNetRequests,
+  QlpQuicEventLoop,
   QlpQuicNetEngine,
   QlpIQuicTraceSink,
   QlpIQuicNetSocket,
@@ -49,9 +50,9 @@ uses
 
 type
   /// <summary>
-  /// The engine of a client or server with no thread: two engines over joined memory sockets and
-  /// a manual clock, which the test pumps one pass at a time. Nothing waits and no real time is
-  /// read, so each case says exactly what a pass did.
+  /// The engine of a client or server with no thread: two engines over joined memory sockets
+  /// and a manual clock, which the test pumps one pass at a time. Nothing waits and no real
+  /// time is read, so each case says exactly what a pass did.
   /// </summary>
   TTestQuicNetEngine = class(TQuicLibTestCaseBase)
   strict private
@@ -124,6 +125,9 @@ type
     procedure TestAnotherAddressIsTakenWhileOneIsAtItsShare;
     procedure TestACompletedHandshakeGivesBackItsAddressPlace;
     procedure TestAHandshakeTimeoutGivesBackItsAddressPlace;
+    procedure TestAHandshakeThePeerClosesAtOnceKeepsItsPlaceUntilDrained;
+    procedure TestAnAbortSendsEveryCloseBeyondOneBatch;
+    procedure TestAnAbortWaitsForASocketWithNoRoom;
     procedure TestUnvalidatedClientsUseNoAddressPlace;
     procedure TestTheShareOfAnAddressFollowsTheBacklog;
     procedure TestAnIdleLossInTheAcceptingPassGivesBackItsAddressPlace;
@@ -217,6 +221,7 @@ type
     procedure TestTheUnsentBoundAnswersQueueFull;
     procedure TestEmptyDatagramsAreChargedToo;
     procedure TestHeldDatagramsKeepTheirOrder;
+    procedure TestRoomASendFreesIsFilledWithoutAWait;
     procedure TestAWaitingSenderIsReleasedByRoom;
     procedure TestTheReceiveBoundDropsTheOldest;
     procedure TestALoweredReceiveBoundAppliesAtTheNextPush;
@@ -481,8 +486,78 @@ begin
   CheckTrue(HoldFrom(1), 'the first');
   CheckTrue(HoldFrom(1), 'the second');
   PassAfter(TQuicNetLimits.DefaultHandshakeTimeoutMs);
+  CheckFalse(HoldFrom(1), 'the closed handshakes hold their places while they drain');
+  PassAfter(20000);
   CheckTrue(HoldFrom(1), 'both places are back');
   CheckTrue(HoldFrom(1), 'and the second too');
+end;
+
+procedure TTestQuicNetEngine.TestAHandshakeThePeerClosesAtOnceKeepsItsPlaceUntilDrained;
+var
+  LRequest: TQuicNetRequest;
+  LSerial: UInt64;
+begin
+  FRig := TSupportQuicNetEngineRig.Create(False);
+  LRequest := FRig.Client.Connect(FRig.ServerAddress, TSupportQuicNetConfigs.ServerName,
+    False);
+  LSerial := LRequest.Serial;
+  // the first flight, and at once the close behind it
+  FRig.Client.Step;
+  FRig.Client.Abandon(LRequest);
+  FRig.Client.GiveUp(LSerial);
+  FRig.Client.Step;
+  FRig.Server.Step;
+  FRig.Server.Step;
+  CheckEquals(1, FRig.Server.Queue.PendingAccepts, 'the closed handshake holds its place');
+  CheckEquals(1, FRig.Server.Engine.EntryCount, 'as its state is held');
+  PassAfter(20000);
+  CheckEquals(0, FRig.Server.Engine.EntryCount, 'drained');
+  CheckEquals(0, FRig.Server.Queue.PendingAccepts, 'and the place with it');
+end;
+
+procedure TTestQuicNetEngine.TestAnAbortSendsEveryCloseBeyondOneBatch;
+const
+  Count = TQuicEventLoop.SendBatch + 16;
+var
+  LClients: array [0 .. Count - 1] of TQuicNetConnectionState;
+  LServer: TQuicNetConnectionState;
+  LLimits: TQuicNetLimits;
+  LI, LRounds: Int32;
+begin
+  FRig := TSupportQuicNetEngineRig.Create(False);
+  LLimits := TQuicNetLimits.Default;
+  LLimits.AcceptBacklog := 16 * Count;
+  FRig.Server.SetLimits(LLimits);
+  for LI := 0 to Count - 1 do
+    FRig.Handshake(False, LClients[LI], LServer);
+  FRig.Server.Close(True);
+  LRounds := 0;
+  repeat
+    FRig.Client.Step;
+    Inc(LRounds);
+  until (FRig.Client.Socket.Waiting = 0) or (LRounds > Count);
+  FRig.Client.Step;
+  for LI := 0 to Count - 1 do
+    CheckTrue(LClients[LI].Lost, 'connection ' + IntToStr(LI) + ' was told');
+end;
+
+procedure TTestQuicNetEngine.TestAnAbortWaitsForASocketWithNoRoom;
+var
+  LClient, LServer: TQuicNetConnectionState;
+  LSends: Int32;
+begin
+  FRig := TSupportQuicNetEngineRig.Create(False);
+  FRig.Handshake(False, LClient, LServer);
+  LSends := FRig.Server.Socket.SendCalls;
+  FRig.Server.Socket.SetWritable(False);
+  FRig.Server.Socket.SetWritableOnWriteWait;
+  FRig.Server.Close(True);
+  CheckTrue(FRig.Server.Socket.SendCallsAtFlip > LSends, 'room was waited for');
+  CheckTrue(FRig.Server.Socket.SendCalls > FRig.Server.Socket.SendCallsAtFlip,
+    'and the close sent once there was some');
+  FRig.Client.Step;
+  FRig.Client.Step;
+  CheckTrue(LClient.Lost, 'and the client told');
 end;
 
 procedure TTestQuicNetEngine.TestUnvalidatedClientsUseNoAddressPlace;
@@ -730,7 +805,9 @@ begin
   CheckEquals(LFirstFlight + 1, FRig.Client.Socket.SendCalls, 'only the close');
   FRig.PumpUntilQuiet;
   CheckEquals(0, FRig.Server.Queue.AcceptQueue.Count, 'never offered');
-  CheckEquals(0, FRig.Server.Queue.PendingAccepts, 'and not counted');
+  CheckEquals(1, FRig.Server.Queue.PendingAccepts, 'counted while it drains');
+  PassAfter(20000);
+  CheckEquals(0, FRig.Server.Queue.PendingAccepts, 'free once it is gone');
 end;
 
 procedure TTestQuicNetEngine.TestAConnectGivenUpBeforeItsPassMakesNoConnection;
@@ -1210,9 +1287,9 @@ begin
   PassAfter(9999);
   CheckEquals(1, FRig.Server.Queue.PendingAccepts, 'held until the timeout');
   PassAfter(1);
-  CheckEquals(0, FRig.Server.Queue.PendingAccepts, 'the place is free at it');
-  // the closing period, after which the connection is gone
+  // the closing period, after which the connection is gone and its place free
   PassAfter(20000);
+  CheckEquals(0, FRig.Server.Queue.PendingAccepts, 'the place is free');
   CheckEquals(0, FRig.Server.Engine.EntryCount, 'and the connection goes');
 end;
 
@@ -1622,7 +1699,10 @@ begin
   // the server counted the connection until the close came
   CheckEquals(1, FRig.Server.Queue.PendingAccepts, 'counted');
   FRig.Server.Step;
-  CheckEquals(0, FRig.Server.Queue.PendingAccepts, 'then lost');
+  CheckEquals(1, FRig.Server.Queue.PendingAccepts, 'counted while it drains');
+  FRig.Clock.Advance(20 * MicrosPerSecond);
+  FRig.Server.Step;
+  CheckEquals(0, FRig.Server.Queue.PendingAccepts, 'then gone');
   CheckEquals(0, FRig.Server.Queue.AcceptQueue.Count, 'never offered');
 end;
 
@@ -1998,6 +2078,21 @@ begin
   CheckFalse(FRig.Server.ReceiveDatagram(LServer, LData), 'no more');
   CheckEqualsInt64(0, LServer.DroppedReceivedDatagrams, 'none dropped');
   CheckEqualsInt64(0, LClient.DroppedSentDatagrams, 'none refused');
+end;
+
+procedure TTestQuicNetEngineDatagrams.TestRoomASendFreesIsFilledWithoutAWait;
+const
+  Count = 60;
+var
+  LClient, LServer: TQuicNetConnectionState;
+begin
+  DatagramRig(65535, 65535, Bound, LClient, LServer);
+  SendMany(LClient, Count, SmallLength);
+  // the pass ends with a send that empties the core's queue
+  FRig.Client.Step;
+  CheckTrue(LClient.UnsentDatagramBytes > 0, 'some wait for the core');
+  FRig.Client.Step;
+  CheckEqualsUInt64(0, FRig.Client.Socket.LastWait, 'the next pass does not wait');
 end;
 
 procedure TTestQuicNetEngineDatagrams.TestAWaitingSenderIsReleasedByRoom;

@@ -24,8 +24,8 @@ uses
 
 type
   /// <summary>
-  /// The truncated packet number of a packet header (RFC 9000 17.1, A.2, A.3). Packet numbers run
-  /// from 0 to 2^62-1 and take 1 to 4 bytes on the wire.
+  /// The truncated packet number of a packet header (RFC 9000 17.1, A.2, A.3). Packet numbers
+  /// run from 0 to 2^62-1 and take 1 to 4 bytes on the wire.
   /// </summary>
   TPacketNumber = class sealed(TObject)
   public const

@@ -100,6 +100,7 @@ type
     FEventTaken: Boolean;
     // what the writing thread of a test found
     FWriteRaised: TClass;
+    FBoundedRaised: TClass;
     FWriteCode: UInt64;
     // the server name and the sink factory of the refused connects
     FServerName: string;
@@ -136,6 +137,9 @@ type
     // writes FBuffer in pieces until it raises, FCount being what the writes returned
     procedure DoWriteToTheEnd;
     procedure DoWaitAcknowledgedUnbounded;
+    procedure DoWaitAcknowledgedBounded;
+    procedure DoCloseThePeer;
+    procedure DoResetAndStop;
     // a writer waits for room, and another thread ends the send part
     procedure CheckABlockedWriterIsEnded(AFinish: Boolean);
     procedure DoReadEarly;
@@ -203,6 +207,8 @@ type
     procedure TestEarlyBytesTheCoreTookAreNotCountedAsUnsent;
     procedure TestWithoutATicketTheEarlyBytesGoAfterTheHandshake;
     procedure TestARejectedTicketDropsTheEarlyBytes;
+    procedure TestAStreamFinishedByConnectEarlyIsAcknowledged;
+    procedure TestCloseAndTheOtherGiveUpCallsDoNothingOnWhatIsGone;
     procedure TestARejectedTicketDropsTheEarlyBytesBeyondTheWindow;
     procedure TestEarlyBytesBeyondTheRememberedWindowGoAfterTheHandshake;
     procedure TestEarlyStreamsOfBothDirectionsAndWithoutBytes;
@@ -326,6 +332,7 @@ type
     procedure TestTheFirstPolicyTriesOnlyTheFirstAddress;
     procedure TestTheRacePolicyStartsTheSecondAddress;
     procedure TestConnectEarlyByNameFailsWhenEveryAddressEnds;
+    procedure TestConnectEarlyByNameRaisesTheFirstFailure;
     procedure TestTheServerNameIsTheHostWithoutItsDot;
     procedure TestTheTokenStoreIsAskedForTheHostWithoutItsDot;
     procedure TestConnectEarlyByNameAsksTheStoreForTheHostWithoutItsDot;
@@ -391,8 +398,8 @@ type
     procedure TestTheVerdictCountsAreReadFromManyThreads;
   end;
 
-  /// <summary>The datagrams of a connection over memory sockets, with the I/O threads of a client
-  /// and a server: the bounds, the waits and the end of a connection.</summary>
+  /// <summary>The datagrams of a connection over memory sockets, with the I/O threads of a
+  /// client and a server: the bounds, the waits and the end of a connection.</summary>
   TTestQuicNetDatagrams = class(TQuicNetLayerTestCaseBase)
   strict private
   const
@@ -1573,6 +1580,7 @@ var
   LPeerStream, LNew, LUnused: IQuicNetStream;
   LFresh: TBytes;
   LI: Int32;
+  LBounded, LUnbounded: TSupportQuicCallThread;
 begin
   Earn(FPair.Client, TSupportQuicNetPair.ServerPort, FPair.Server);
   // the same certificate under other ticket keys: it cannot take the ticket offered
@@ -1596,7 +1604,27 @@ begin
     CheckEquals(Ord(TQuicEarlyDataState.Pending), Ord(FConnection.Info.Connection.EarlyData),
       'pending');
     CheckEquals(ACount, System.Length(FOpened), 'every stream opened');
-    LOtherMemory.SetWritable(True);
+    // the last one is finished: a wait with a bound and one without, both ended by the rejection
+    FStream := FOpened[ACount - 1];
+    LBounded := nil;
+    LUnbounded := nil;
+    try
+      LUnbounded := TSupportQuicCallThread.Create(DoWaitAcknowledgedUnbounded);
+      LBounded := TSupportQuicCallThread.Create(DoWaitAcknowledgedBounded);
+      CheckFalse(LUnbounded.Returned(ShortMs), 'it waits');
+      LOtherMemory.SetWritable(True);
+      CheckTrue(LUnbounded.Returned(TSupportQuicNetPair.TimeoutMs), 'released');
+      CheckTrue(LBounded.Returned(TSupportQuicNetPair.TimeoutMs), 'released too');
+      CheckTrue(FWriteRaised = EQuicNetEarlyDataRejected, 'the unbounded wait raised');
+      CheckTrue(FBoundedRaised = EQuicNetEarlyDataRejected, 'the bounded wait raised');
+    finally
+      // the threads are let go first, so that a wait that did not end fails a check above
+      LOtherMemory.SetWritable(True);
+      if (LUnbounded <> nil) and not LUnbounded.Returned(TSupportQuicNetPair.TimeoutMs) then
+        FConnection.Close;
+      LBounded.Free;
+      LUnbounded.Free;
+    end;
     CheckTrue(FConnection.WaitHandshake(TSupportQuicNetPair.TimeoutMs), 'completes');
     CheckEquals(Ord(TQuicEarlyDataState.Rejected), Ord(FConnection.Info.Connection.EarlyData),
       'rejected');
@@ -1612,6 +1640,8 @@ begin
         CheckRaises(DoWriteOnce, EQuicNetEarlyDataRejected, 'a write on the stale stream');
       CheckRaises(DoReadShort, EQuicNetEarlyDataRejected, 'a read of it');
     end;
+    // nothing is left of them to give up
+    DoResetAndStop;
     FStream := nil;
     CheckTrue(LOther.TryAccept(TSupportQuicNetPair.TimeoutMs, LPeer), 'accepted');
     RoundTrip(FPair.ClientSocket, LOtherMemory);
@@ -1980,8 +2010,7 @@ begin
     CheckRaises(DoReadShort, EQuicNetEarlyDataRejected, 'reading it');
     // releasing the stale handle leaves the new stream alone: it is let go before the new
     // stream is written, so that a release sent to the new stream would show in what follows;
-    // WaitForFlight orders the held write and this release, and the mutant with both guards
-    // removed is killed by the real release of the stale handle
+    // WaitForFlight orders the held write and this release
     FStream := nil;
     LFresh := TSupportQuicNetStreams.Pattern(200, 7);
     TSupportQuicNetStreams.Send(LNew, LFresh, True);
@@ -3233,8 +3262,13 @@ begin
     FReadersStop := True;
     for LI := 0 to 3 do
     begin
-      if (LReaders[LI] <> nil) and not LReaders[LI].Returned(TSupportQuicNetPair.TimeoutMs) then
-        Fail('reader ' + IntToStr(LI) + ' did not end; ' + VerdictState);
+      if LReaders[LI] <> nil then
+      begin
+        if not LReaders[LI].Returned(TSupportQuicNetPair.TimeoutMs) then
+          Fail('reader ' + IntToStr(LI) + ' did not end; ' + VerdictState);
+        CheckTrue(LReaders[LI].RaisedClass = nil,
+          'reader ' + IntToStr(LI) + ' raised ' + LReaders[LI].RaisedMessage);
+      end;
       LReaders[LI].Free;
     end;
   end;
@@ -4255,6 +4289,63 @@ begin
     FPair.ClientSocket.Resume;
   end;
   CheckTrue(FWriteRaised = EQuicInvalidOperationException, 'it raised');
+end;
+
+procedure TTestQuicNetInMemory.DoWaitAcknowledgedBounded;
+begin
+  FBoundedRaised := nil;
+  try
+    FStream.WaitAcknowledged(TSupportQuicNetPair.TimeoutMs);
+  except
+    on E: Exception do
+      FBoundedRaised := E.ClassType;
+  end;
+end;
+
+procedure TTestQuicNetInMemory.DoCloseThePeer;
+begin
+  FPeer.Close(UInt64(1) shl 62, nil);
+end;
+
+procedure TTestQuicNetInMemory.DoResetAndStop;
+begin
+  FStream.Reset(1);
+  FStream.StopSending(2);
+end;
+
+procedure TTestQuicNetInMemory.TestAStreamFinishedByConnectEarlyIsAcknowledged;
+begin
+  FPair := TSupportQuicNetPair.Create(True);
+  MakeEarly(1, 800, True);
+  DoConnectEarlyStreams;
+  FPeer := FPair.Accept;
+  CheckLaterBytes(1);
+  CheckTrue(FOpened[0].WaitAcknowledged(TSupportQuicNetPair.TimeoutMs), 'acknowledged');
+end;
+
+procedure TTestQuicNetInMemory.TestCloseAndTheOtherGiveUpCallsDoNothingOnWhatIsGone;
+begin
+  FPair := TSupportQuicNetPair.Create;
+  ConnectAndAccept;
+  FStream := TSupportQuicNetStreams.Open(FConnection, TQuicStreamDirection.Bidirectional);
+  TSupportQuicNetStreams.Send(FStream, TSupportQuicNetStreams.Pattern(10, 1), False);
+  FPeerStream := TSupportQuicNetStreams.Accept(FPeer);
+  // closed by this side
+  FConnection.Close;
+  FConnection.Close(3, nil);
+  DoResetAndStop;
+  // lost by the close of the peer
+  CheckTrue(FPeer.WaitClosed(TSupportQuicNetPair.TimeoutMs), 'the peer saw the close');
+  FPeer.Close;
+  FPeerStream.Reset(1);
+  FPeerStream.StopSending(2);
+  CheckRaises(DoCloseThePeer, EQuicArgumentException, 'the code is still checked');
+  // closed with the owner
+  FPair.Client.Close;
+  FPair.Server.Close;
+  FConnection.Close;
+  FPeer.Close(1, nil);
+  DoResetAndStop;
 end;
 
 procedure TTestQuicNetInMemory.TestAResetAfterTheAcknowledgmentLeavesWaitAcknowledgedTrue;
@@ -5449,6 +5540,39 @@ begin
   CheckTrue(LRaised, 'the budget ended it');
   CheckTrue(IsSentTo(4435), 'the first address was tried');
   CheckTrue(IsSentTo(OtherPort), 'and the second');
+end;
+
+procedure TTestQuicNetConnectByName.TestConnectEarlyByNameRaisesTheFirstFailure;
+var
+  LClientEndpoint, LServerEndpoint: IQuicEndpointConfig;
+  LClientConfig: IQuicClientConfig;
+  LServerConfig: IQuicServerConfig;
+  LSink: TSupportQuicMemorySocket;
+  LSinkSocket: IQuicDatagramSocket;
+  LStreams: TArray<IQuicNetStream>;
+  LRaised: Boolean;
+begin
+  TSupportQuicNetConfigs.Client(False, nil, LClientEndpoint, LClientConfig);
+  TSupportQuicNetConfigs.ServerWithAlpn(['other'], LServerEndpoint, LServerConfig);
+  FPair := TSupportQuicNetPair.CreateWith(LClientEndpoint, LClientConfig, LServerEndpoint,
+    LServerConfig);
+  FFake := TSupportQuicFakeHostResolver.Create;
+  FPair.Client.SetHostResolver(FFake);
+  // with a second peer only the server's port arrives: the first address stays silent
+  LSink := TSupportQuicMemorySocket.Create(Address(OtherPort + 1));
+  LSinkSocket := LSink;
+  TSupportQuicMemorySocket.Join(FPair.ClientSocket, LSink);
+  Fake.Answer('two.test', TArray<TQuicAddress>.Create(Address(OtherPort),
+    Address(FPair.ServerAddress.Port)));
+  LRaised := False;
+  try
+    FPair.Client.ConnectEarly('two.test', 443, [], 4000 * TSupportQuicNetScale.Time, LStreams);
+  except
+    on EQuicNetHandshakeTimeout do
+      LRaised := True;
+  end;
+  CheckTrue(LRaised, 'the timeout of the first, not the refusal of the second');
+  CheckTrue(IsSentTo(FPair.ServerAddress.Port), 'the second was tried');
 end;
 
 initialization

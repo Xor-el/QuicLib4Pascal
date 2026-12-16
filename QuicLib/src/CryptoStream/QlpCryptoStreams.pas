@@ -23,9 +23,9 @@ uses
 
 type
   /// <summary>
-  /// The incoming CRYPTO streams, one per encryption level (RFC 9000 19.6): reassembles the data
-  /// of CRYPTO frames and hands out the contiguous runs to feed TLS. Handshake messages are not
-  /// parsed. Verdicts are transport error codes. Single-threaded.
+  /// The incoming CRYPTO streams, one per encryption level (RFC 9000 19.6): reassembles the
+  /// data of CRYPTO frames and hands out the contiguous runs to feed TLS. Handshake messages
+  /// are not parsed. Verdicts are transport error codes. Single-threaded.
   /// </summary>
   TCryptoStreams = class sealed(TObject)
   strict private
@@ -60,18 +60,18 @@ type
 
     /// <summary>
     /// Takes the data of a CRYPTO frame received at ALevel while TLS reads AReadLevel. Returns
-    /// NoError, PROTOCOL_VIOLATION for new data at an earlier level (RFC 9001 4.1.3) or any data in
-    /// 0-RTT (RFC 9001 8.3), or CRYPTO_BUFFER_EXCEEDED (RFC 9000 7.5).
+    /// NoError, PROTOCOL_VIOLATION for new data at an earlier level (RFC 9001 4.1.3) or any
+    /// data in 0-RTT (RFC 9001 8.3), or CRYPTO_BUFFER_EXCEEDED (RFC 9000 7.5).
     /// </summary>
     function Receive(ALevel, AReadLevel: TQuicEncryptionLevel; AOffset: UInt64;
       const AData: TBytes; ADataOffset, ALength: Int32): UInt64;
-    /// <summary>The contiguous data of ALevel not yet taken, to be fed to TLS when it reads that
-    /// level. False when there is none.</summary>
+    /// <summary>The contiguous data of ALevel not yet taken, to be fed to TLS when it reads
+    /// that level. False when there is none.</summary>
     function TryTake(ALevel: TQuicEncryptionLevel; out ARun: TBytes): Boolean;
     /// <summary>The bytes TryTake would hand out for ALevel.</summary>
     function ReadyLength(ALevel: TQuicEncryptionLevel): Int32;
-    /// <summary>To be asked when TLS hands out the read secret of ALevel: PROTOCOL_VIOLATION when
-    /// data of an earlier level is still held (RFC 9001 4.1.3), else NoError.</summary>
+    /// <summary>To be asked when TLS hands out the read secret of ALevel: PROTOCOL_VIOLATION
+    /// when data of an earlier level is still held (RFC 9001 4.1.3), else NoError.</summary>
     function CheckReadSecret(ALevel: TQuicEncryptionLevel): UInt64;
   end;
 

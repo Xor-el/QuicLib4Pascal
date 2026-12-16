@@ -42,8 +42,8 @@ type
     class function CaptureContext(const AConnection: IQuicConnection;
       out ABudget: TQuicPeerVerdictBudget): TQuicPeerVerdictContext; static;
     /// <summary>
-    /// Asks AResolver on any thread. False, with certificate_unknown, without a resolver or once
-    /// the deadline of ABudget has passed; False with internal_error when the resolver
+    /// Asks AResolver on any thread. False, with certificate_unknown, without a resolver or
+    /// once the deadline of ABudget has passed; False with internal_error when the resolver
     /// raises.
     /// </summary>
     class function Decide(const AResolver: IQuicPeerVerdictResolver;

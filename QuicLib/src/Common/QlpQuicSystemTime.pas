@@ -15,6 +15,14 @@ unit QlpQuicSystemTime;
 
 interface
 
+uses
+  QlpQuicExceptions,
+{$IFDEF QUICLIB_MSWINDOWS}
+  QlpQuicWindowsSystemTime;
+{$ELSE}
+  QlpQuicPosixSystemTime;
+{$ENDIF}
+
 type
   /// <summary>The OS's UTC time and elapsed time, read directly from the OS: no time-zone
   /// conversion, and elapsed time that a wall-clock change cannot step. A missing OS source, a
@@ -31,14 +39,6 @@ type
   end;
 
 implementation
-
-uses
-  QlpQuicExceptions,
-{$IFDEF QUICLIB_MSWINDOWS}
-  QlpQuicWindowsSystemTime;
-{$ELSE}
-  QlpQuicPosixSystemTime;
-{$ENDIF}
 
 type
 {$IFDEF QUICLIB_MSWINDOWS}

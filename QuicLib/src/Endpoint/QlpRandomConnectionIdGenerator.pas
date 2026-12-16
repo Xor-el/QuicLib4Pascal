@@ -23,8 +23,8 @@ uses
   QlpIConnectionIdGenerator;
 
 type
-  /// <summary>Connection IDs of random bytes, which carry nothing an observer can link (RFC 9000
-  /// 5.1). Single-threaded.</summary>
+  /// <summary>Connection IDs of random bytes, which carry nothing an observer can link (RFC
+  /// 9000 5.1). Single-threaded.</summary>
   TRandomConnectionIdGenerator = class sealed(TInterfacedObject, IConnectionIdGenerator)
   public const
     DefaultCidLength = 8;

@@ -117,9 +117,9 @@ type
   end;
 
   /// <summary>
-  /// The default IQuicTlsClientFactory, over one TlsLib client configuration that offers TLS 1.3
-  /// alone. Resumption is scoped by QUIC version. A configuration without a session cache never
-  /// resumes.
+  /// The default IQuicTlsClientFactory, over one TlsLib client configuration that offers TLS
+  /// 1.3 alone. Resumption is scoped by QUIC version. A configuration without a session cache
+  /// never resumes.
   /// </summary>
   TDefaultQuicTlsClientFactory = class sealed(TInterfacedObject, IQuicTlsClientFactory)
   strict private
@@ -128,21 +128,23 @@ type
     function NewEngine(AVersion: UInt32; const AServerName: string;
       const ALocalTransportParameters: TBytes): ITls13HandshakeEngine;
   public
-    /// <summary>Raises EQuicArgumentException for a configuration sessions cannot use.</summary>
+    /// <summary>Raises EQuicArgumentException for a configuration sessions cannot
+    /// use.</summary>
     constructor Create(const AConfig: ITlsClientConfig);
     function CreateSession(AOriginalVersion: UInt32; const AServerName: string;
       const ALocalTransportParameters: TBytes): IQuicTlsClientSession;
   end;
 
-  /// <summary>The default IQuicTlsServerFactory, over one TlsLib server configuration that offers
-  /// TLS 1.3 alone. Every session pauses after the ClientHello.</summary>
+  /// <summary>The default IQuicTlsServerFactory, over one TlsLib server configuration that
+  /// offers TLS 1.3 alone. Every session pauses after the ClientHello.</summary>
   TDefaultQuicTlsServerFactory = class sealed(TInterfacedObject, IQuicTlsServerFactory)
   strict private
   var
     FConfig: ITlsServerConfig;
     function NewEngine(const AEarlyDataContext: TBytes): ITls13HandshakeEngine;
   public
-    /// <summary>Raises EQuicArgumentException for a configuration sessions cannot use.</summary>
+    /// <summary>Raises EQuicArgumentException for a configuration sessions cannot
+    /// use.</summary>
     constructor Create(const AConfig: ITlsServerConfig);
     function CreateSession(const AEarlyDataContext: TBytes): IQuicTlsServerSession;
   end;

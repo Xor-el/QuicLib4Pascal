@@ -38,13 +38,13 @@ uses
 
 type
   /// <summary>
-  /// The streams of one connection (RFC 9000 2 to 4): their IDs and limits, states, flow control,
-  /// priorities and the frames they send. It takes the peer's frames and the application's calls
-  /// and gives frames, events and transport error codes. A call the application may not make
-  /// raises before anything changes; a call on a stream that is done does nothing. After
-  /// Terminate nothing new is accepted or sent, and what was received can still be taken:
-  /// Read, TryAccept and the events already due, but for StreamWritable and StreamsAvailable.
-  /// Single-threaded.
+  /// The streams of one connection (RFC 9000 2 to 4): their IDs and limits, states, flow
+  /// control, priorities and the frames they send. It takes the peer's frames and the
+  /// application's calls and gives frames, events and transport error codes. A call the
+  /// application may not make raises before anything changes; a call on a stream that is done
+  /// does nothing. After Terminate nothing new is accepted or sent, and what was received can
+  /// still be taken: Read, TryAccept and the events already due, but for StreamWritable and
+  /// StreamsAvailable. Single-threaded.
   /// </summary>
   TStreamManager = class sealed(TObject)
   public const
@@ -95,6 +95,7 @@ type
     function Materialize(AId: UInt64): TStreamEntry;
     procedure RememberEnd(AId: UInt64);
     procedure ReturnCredit(ADirection: TQuicStreamDirection);
+    procedure CheckStreamCredit(ADirection: TQuicStreamDirection);
     procedure TryRelease(AEntry: TStreamEntry);
     procedure Unblock(AEntry: TStreamEntry);
     procedure SetShortWrite(AEntry: TStreamEntry; AValue: Boolean);
@@ -413,6 +414,8 @@ begin
     // the lower streams of the type open with it (RFC 9000 3.2); an index is below 2^60
     FUntouched[LDirection].Add(Int64(FNextRemote[LDirection]), Int64(LIndex));
     FNextRemote[LDirection] := LIndex + 1;
+    // the streams the peer opens may leave it short of the ones it has closed
+    CheckStreamCredit(LDirection);
     FOpened[LDirection] := True;
   end
   else if FUntouched[LDirection].Contains(Int64(LIndex)) then
@@ -455,7 +458,12 @@ end;
 procedure TStreamManager.ReturnCredit(ADirection: TQuicStreamDirection);
 begin
   Inc(FAcceptCredit[ADirection].Consumed);
-  if FAcceptCredit[ADirection].WantsUpdate then
+  CheckStreamCredit(ADirection);
+end;
+
+procedure TStreamManager.CheckStreamCredit(ADirection: TQuicStreamDirection);
+begin
+  if FAcceptCredit[ADirection].WantsUpdate(FNextRemote[ADirection]) then
     FMaxStreamsPending[ADirection] := True;
 end;
 
@@ -896,7 +904,11 @@ begin
   end;
   if FDataBlockedPending and
     ((FFlow.Available > 0) or (FFlow.BlockedAt <> FFlow.Limit)) then
+  begin
     FDataBlockedPending := False;
+    // credit a reset gave back took the block away untold: the next one at this limit is told
+    FFlow.HasBlockedAt := False;
+  end;
   if FDataBlockedPending then
   begin
     AFrame.Kind := TQuicFrameKind.DataBlocked;

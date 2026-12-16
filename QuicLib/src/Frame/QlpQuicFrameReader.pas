@@ -29,8 +29,8 @@ uses
 
 type
   /// <summary>
-  /// Decodes the frames of one unprotected packet payload, checking each against the packet type
-  /// (RFC 9000 12.4 table 3, RFC 9221 4). Pass it by var.
+  /// Decodes the frames of one unprotected packet payload, checking each against the packet
+  /// type (RFC 9000 12.4 table 3, RFC 9221 4). Pass it by var.
   /// </summary>
   TQuicFrameReader = record
   strict private
@@ -60,10 +60,10 @@ type
     procedure Init(const AData: TBytes; AOffset, ALength: Int32;
       APacketType: TQuicPacketType);
     /// <summary>
-    /// The next frame. False at the end of the payload, with AError NoError, or on an error that
-    /// stops the walk: PROTOCOL_VIOLATION for a payload with no frames or a frame the packet type
-    /// does not permit, FRAME_ENCODING_ERROR for an unknown or malformed frame (RFC 9000 12.4).
-    /// On an error AFrame.FrameType holds the type read, if any.
+    /// The next frame. False at the end of the payload, with AError NoError, or on an error
+    /// that stops the walk: PROTOCOL_VIOLATION for a payload with no frames or a frame the
+    /// packet type does not permit, FRAME_ENCODING_ERROR for an unknown or malformed frame (RFC
+    /// 9000 12.4). On an error AFrame.FrameType holds the type read, if any.
     /// </summary>
     function TryNext(out AFrame: TQuicFrame; out AError: UInt64): Boolean;
   end;

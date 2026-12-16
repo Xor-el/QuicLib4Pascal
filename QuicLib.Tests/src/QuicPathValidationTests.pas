@@ -51,7 +51,8 @@ uses
 type
   TQuicSideSet = set of TQuicSide;
 
-  /// <summary>One path validation: challenges, retries and the deadline (RFC 9000 8.2).</summary>
+  /// <summary>One path validation: challenges, retries and the deadline (RFC 9000
+  /// 8.2).</summary>
   TTestQuicPathValidator = class(TQuicLibTestCaseBase)
   strict private
   var
@@ -177,10 +178,12 @@ type
     procedure TestAGenerationMustAdvance;
     procedure TestARefusedChangeLeavesTheBytesInFlight;
     procedure TestReleasedPacketsAreNotForgottenForWantOfRoom;
+    procedure TestTheOldestReleasedPacketsBeyondTheCapAreShed;
     procedure TestBytesInFlightAreTheCurrentGenerationUnderRandomRebinds;
   end;
 
-  /// <summary>A PATH_CHALLENGE and its PATH_RESPONSE over a connection (RFC 9000 8.2).</summary>
+  /// <summary>A PATH_CHALLENGE and its PATH_RESPONSE over a connection (RFC 9000
+  /// 8.2).</summary>
   TTestQuicPathResponses = class(TQuicLibTestCaseBase)
   strict private
   var
@@ -189,6 +192,10 @@ type
     procedure Challenge(const AData: TBytes; ANumber: UInt64);
     // one packet with a PATH_CHALLENGE for each 8 bytes of AData
     procedure Challenges(const AData: TBytes; ANumber: UInt64);
+    // a stream from the server longer than its window takes
+    procedure FillTheWindow;
+    // the client's packets arrive from two addresses in turn, each with a PATH_CHALLENGE
+    procedure FloodFromTwoAddresses;
     function Responses(AFrom: Int32): TArray<TBytes>;
   protected
     procedure TearDown; override;
@@ -200,7 +207,11 @@ type
     procedure TestADuplicateChallengeIsAnsweredOnce;
     procedure TestAFloodOfChallengesIsAnsweredWithTheLatestEightOnly;
     procedure TestAnAnsweredChallengeRepeatedIsAnsweredAgain;
-    procedure TestAResponseIsNotHeldBackByTheWindow;
+    procedure TestAResponseWaitsForTheWindowUntilAProbe;
+    procedure TestAResponseGoesOnceAnAcknowledgmentFreesTheWindow;
+    procedure TestAFloodFromAPeerThatNeverAcknowledgesStaysBounded;
+    procedure TestAFloodFromTwoAddressesInTurnStaysBounded;
+    procedure TestStreamDataOfAShedPacketIsSentAgain;
     procedure TestAResponseIsNotHeldBackByThePacer;
     procedure TestTheResponsePacketCarriesANonProbingFrame;
   end;
@@ -224,6 +235,10 @@ type
     function EndpointTokenSince(AKind: TQuicEndpointEventKind; AFrom: Int32;
       const AToken: TBytes): Boolean;
     procedure EstablishWithAZeroLengthClientId;
+    // the same without path MTU discovery, whose probes would recover a tail; then a copy of
+    // a packet of the client from a port beside it moves the server there, and AData goes to
+    // that port alone. Gives the stream that holds it
+    function SendATailToACopiedAddress(const AData: TBytes): UInt64;
     procedure Establish(ANamesLocals: Boolean; AIssueIds: Boolean = True;
       ATokens: Boolean = False; ANoIdsFrom: TQuicSideSet = []; AServerIdLimit: UInt64 = 0);
     // a packet of the client that repeats the NEW_CONNECTION_ID of ASequence with another
@@ -273,6 +288,8 @@ type
     procedure TestAResponseLeavesFromTheLocalOfItsPath;
     procedure TestAPathWhoseIdThePeerRetiredIsNotChallenged;
     procedure TestAZeroLengthPeerIdIsUsedOnEveryPath;
+    procedure TestATailSentToACopiedAddressIsRecoveredOnTheReturn;
+    procedure TestATailSentOnAPathThatFailedIsRecovered;
     procedure TestAZeroLengthPeerMovesToAnotherIdOfTheServer;
     procedure TestAPathBackWithNoIdToSendOnEndsTheConnection;
     procedure TestAPathBackDoesNotTakeTheIdOfTheFailedOne;
@@ -1728,6 +1745,26 @@ begin
   CheckEquals(300, LOld, 'every packet of the old path is still there');
 end;
 
+procedure TTestQuicPathGeneration.TestTheOldestReleasedPacketsBeyondTheCapAreShed;
+var
+  LI: Int32;
+  LFirst: UInt64;
+begin
+  CheckFalse(FRecovery.Detector.BeginPathGeneration(1, 333000, False), 'nothing in flight');
+  LFirst := FRecovery.Send(TQuicPacketSpace.ApplicationData, 1000);
+  for LI := 2 to TSentPackets.MaxReleased + 10 do
+    FRecovery.Send(TQuicPacketSpace.ApplicationData, 1000 + UInt64(LI));
+  CheckTrue(FRecovery.Detector.BeginPathGeneration(2, 333000, False),
+    'ack-eliciting packets left flight');
+  FRecovery.Detector.ShedReleased(TQuicPacketSpace.ApplicationData);
+  CheckEquals(10, FRecovery.Detector.RemovedCount, 'those beyond the cap');
+  CheckEqualsUInt64(LFirst, FRecovery.Detector.Removed(0).Number, 'the oldest first');
+  CheckEquals(TSentPackets.MaxReleased, FRecovery.Detector.HeldPackets, 'the cap is kept');
+  CheckEquals(0, FRecovery.Detector.LostBytes, 'no loss to congestion control');
+  FRecovery.Detector.ShedReleased(TQuicPacketSpace.ApplicationData);
+  CheckEquals(0, FRecovery.Detector.RemovedCount, 'no more');
+end;
+
 procedure TTestQuicPathGeneration.TestBytesInFlightAreTheCurrentGenerationUnderRandomRebinds;
 const
   Runs = 6;
@@ -2022,28 +2059,177 @@ begin
   CheckEquals(2, System.Length(LAnswers), 'answered each time it came');
 end;
 
-procedure TTestQuicPathResponses.TestAResponseIsNotHeldBackByTheWindow;
+procedure TTestQuicPathResponses.TestStreamDataOfAShedPacketIsSentAgain;
 var
-  LFrom: Int32;
+  LId: UInt64;
+  LStreams: IQuicStreams;
+  LData: TBytes;
+  LFrom, LI, LSent: Int32;
+  LFrame: TQuicFrame;
+begin
+  Established;
+  FPair.Link.Block(TQuicSide.Client, True);
+  LFrom := FPair.SentCount;
+  LStreams := FPair.Server.Streams;
+  CheckTrue(LStreams.TryOpen(TQuicStreamDirection.Unidirectional, LId), 'a stream');
+  LData := TSupportQuicPair.Pattern(1000, 3);
+  LStreams.Write(LId, LData, 0, System.Length(LData));
+  LStreams.Finish(LId);
+  LStreams := nil;
+  FPair.Flush;
+  // the packet of the data leaves flight at the first move, and is the oldest to be shed
+  FloodFromTwoAddresses;
+  // the pacer lets the data go, and no probe timeout is due this soon
+  FPair.RunFor(10000);
+  LSent := 0;
+  for LI := LFrom to FPair.SentCount - 1 do
+    if (FPair.Sent(LI).Towards = TQuicSide.Client) and
+      TSupportQuicWire.TryFind(TSupportQuicWire.Parse(FPair.Sent(LI).Data, TQuicSide.Client),
+      TQuicPacketType.OneRtt, TQuicFrameKind.Stream, LFrame) then
+      Inc(LSent);
+  CheckTrue(LSent > 1, Format('the data was sent %d times', [LSent]));
+end;
+
+procedure TTestQuicPathResponses.FillTheWindow;
+var
   LId: UInt64;
   LStreams: IQuicStreams;
   LData: TBytes;
 begin
-  Established;
-  // nothing the server sends is acknowledged, so its window fills
-  FPair.Link.Block(TQuicSide.Client, True);
   LStreams := FPair.Server.Streams;
   CheckTrue(LStreams.TryOpen(TQuicStreamDirection.Unidirectional, LId), 'a stream');
   LData := TSupportQuicPair.Pattern(100000, 5);
   LStreams.Write(LId, LData, 0, System.Length(LData));
   LStreams := nil;
-  FPair.RunFor(200000);
+  FPair.Flush;
   CheckTrue(FPair.Server.Info.BytesInFlight + TQuicConnection.MinUdpPayloadSize >
     FPair.Server.Info.CongestionWindow, 'the window is full');
+end;
+
+procedure TTestQuicPathResponses.TestAResponseWaitsForTheWindowUntilAProbe;
+var
+  LFrom: Int32;
+begin
+  Established;
+  // nothing the server sends is acknowledged, so its window stays full
+  FPair.Link.Block(TQuicSide.Client, True);
+  FillTheWindow;
   LFrom := FPair.SentCount;
   Challenge(TBytes.Create(9, 8, 7, 6, 5, 4, 3, 2), 500);
   FPair.Flush;
-  CheckEquals(1, System.Length(Responses(LFrom)), 'answered all the same');
+  CheckEquals(0, System.Length(Responses(LFrom)), 'held while the window is full');
+  // a probe may exceed the window (RFC 9002 7.5)
+  FPair.RunFor(2000000);
+  CheckEquals(1, System.Length(Responses(LFrom)), 'sent with a probe');
+end;
+
+procedure TTestQuicPathResponses.TestAResponseGoesOnceAnAcknowledgmentFreesTheWindow;
+var
+  LSetup: TSupportQuicSetup;
+  LFrom, LI: Int32;
+  LNumber: UInt64;
+  LTrace: TSupportQuicTraceRecorder;
+  LEvent: TQuicTraceEvent;
+begin
+  LSetup := TSupportQuicSetup.CreateMock;
+  try
+    FPair := LSetup.NewPair;
+  finally
+    LSetup.Free;
+  end;
+  // a round trip of 200 ms, so that the acknowledgments arrive before any probe timeout
+  FPair.Link.Delay := 100000;
+  FPair.Connect;
+  CheckTrue(FPair.Handshake(5000000), 'completes');
+  FPair.RunFor(2000000);
+  // the challenge takes a number the client has used by the time the server's
+  // acknowledgment of it arrives, and not that of the packet acknowledging the server's data
+  LNumber := 0;
+  LTrace := FPair.Recorder(TQuicSide.Client);
+  for LI := 0 to LTrace.Count(TQuicTraceEventKind.PacketSent) - 1 do
+  begin
+    LEvent := LTrace.Event(TQuicTraceEventKind.PacketSent, LI);
+    if LEvent.Space = TQuicPacketSpace.ApplicationData then
+      LNumber := LEvent.PacketNumber + 1;
+  end;
+  FillTheWindow;
+  LFrom := FPair.SentCount;
+  Challenge(TBytes.Create(9, 8, 7, 6, 5, 4, 3, 2), LNumber + 1);
+  for LI := 0 to 1 do
+  begin
+    FPair.Client.Ping;
+    FPair.Flush;
+  end;
+  CheckEquals(0, System.Length(Responses(LFrom)), 'held while the window is full');
+  FPair.RunFor(210000);
+  CheckEquals(1, System.Length(Responses(LFrom)), 'sent with the room that came');
+end;
+
+procedure TTestQuicPathResponses.TestAFloodFromAPeerThatNeverAcknowledgesStaysBounded;
+var
+  LI: Int32;
+  LServer: TQuicConnection;
+begin
+  Established;
+  FPair.Link.Block(TQuicSide.Client, True);
+  for LI := 1 to 3000 do
+  begin
+    Challenge(TSupportQuicWire.PathData(UInt64(LI)), UInt64(500 + LI));
+    FPair.Flush;
+    if LI mod 10 = 0 then
+      FPair.RunFor(1000);
+  end;
+  LServer := FPair.Server as TQuicConnection;
+  // beside what is in flight, only the acknowledgments kept
+  CheckTrue(LServer.HeldSentPackets <= TSentPackets.MaxNotInFlight + 100,
+    Format('%d packets remembered', [LServer.HeldSentPackets]));
+  CheckTrue(LServer.SentFrameRoom <= 100, Format('%d frame records', [LServer.SentFrameRoom]));
+end;
+
+procedure TTestQuicPathResponses.FloodFromTwoAddresses;
+var
+  LI: Int32;
+  LFirst, LSecond, LFrom: TQuicAddress;
+  LFrames: TArray<TQuicFrame>;
+begin
+  LFirst := FPair.ClientAddress;
+  LSecond := LFirst;
+  LSecond.Port := LSecond.Port + 1;
+  SetLength(LFrames, 2);
+  LFrames[0] := TSupportQuicWire.Frame(TQuicFrameKind.Ping);
+  LFrames[1] := TSupportQuicWire.Frame(TQuicFrameKind.PathChallenge);
+  LFrames[1].DataLength := 8;
+  // each packet moves the server, which lets go of what was in flight on the path it leaves
+  for LI := 1 to 3000 do
+  begin
+    if Odd(LI) then
+      LFrom := LSecond
+    else
+      LFrom := LFirst;
+    FPair.InjectFrom(TQuicSide.Server, LFrom, TSupportQuicWire.Forge(TQuicSide.Server,
+      TQuicPacketType.OneRtt, UInt64(500 + LI), LFrames, TSupportQuicWire.PathData(UInt64(LI)),
+      TQuicConnection.MinUdpPayloadSize));
+    FPair.Flush;
+  end;
+end;
+
+procedure TTestQuicPathResponses.TestAFloodFromTwoAddressesInTurnStaysBounded;
+var
+  LBound: Int32;
+  LServer: TQuicConnection;
+begin
+  Established;
+  FPair.Link.Block(TQuicSide.Client, True);
+  FloodFromTwoAddresses;
+  CheckTrue(FPair.EventCount(TQuicSide.Server, TQuicConnectionEventKind.PeerMigrated) > 2000,
+    'the server moved each time');
+  LServer := FPair.Server as TQuicConnection;
+  // beside what left flight, the answers on other paths and what is in flight
+  LBound := TSentPackets.MaxReleased + TSentPackets.MaxNotInFlight + 100;
+  CheckTrue(LServer.HeldSentPackets <= LBound,
+    Format('%d packets remembered', [LServer.HeldSentPackets]));
+  CheckTrue(LServer.SentFrameRoom <= LBound,
+    Format('%d frame records', [LServer.SentFrameRoom]));
 end;
 
 procedure TTestQuicPathResponses.TestTheResponsePacketCarriesANonProbingFrame;
@@ -2891,6 +3077,97 @@ begin
       AToken);
 end;
 
+function TTestQuicPathPairs.SendATailToACopiedAddress(const AData: TBytes): UInt64;
+var
+  LSetup: TSupportQuicSetup;
+  LMine, LWaste: TBytes;
+  LOther: TQuicAddress;
+  LId: UInt64;
+  LStreams: IQuicStreams;
+  LFrom: Int32;
+begin
+  FClientZeroLength := True;
+  FreeAndNil(FPair);
+  LSetup := TSupportQuicSetup.CreateMock;
+  try
+    LSetup.WithoutPathMtu;
+    LSetup.ServerTransport.WithMaxIdleTimeoutMs(600000);
+    LSetup.ClientTransport.WithMaxIdleTimeoutMs(600000);
+    FPair := LSetup.NewPair;
+  finally
+    LSetup.Free;
+  end;
+  FPair.IssueConnectionIds := True;
+  FPair.ClientZeroLengthCid := True;
+  FPair.ClientLocal := FPair.ClientAddress;
+  FPair.ServerLocal := ServerLocal(1);
+  FPair.Connect;
+  CheckTrue(FPair.Handshake(5000000), 'completes');
+  FPair.RunFor(1000000);
+  // a large packet of the client, lost, whose copy gives the other address its allowance
+  LStreams := FPair.Client.Streams;
+  CheckTrue(LStreams.TryOpen(TQuicStreamDirection.Unidirectional, LId), 'a stream');
+  FPair.Link.Block(TQuicSide.Server, True);
+  LFrom := FPair.SentCount;
+  LMine := TSupportQuicPair.Pattern(1000, 3);
+  LStreams.Write(LId, LMine, 0, System.Length(LMine));
+  LStreams := nil;
+  FPair.Flush;
+  CheckTrue(FPair.SentCount > LFrom, 'a packet of the client');
+  LWaste := FPair.Sent(LFrom).Data;
+  // the server's words to the client are lost from here, the challenge of its address included
+  FPair.Link.Block(TQuicSide.Client, True);
+  LOther := FPair.ClientAddress;
+  LOther.Port := LOther.Port + 1;
+  FPair.InjectFrom(TQuicSide.Server, LOther, LWaste);
+  CheckEquals(1, FPair.EventCount(TQuicSide.Server, TQuicConnectionEventKind.PeerMigrated),
+    'the server moved');
+  FPair.Flush;
+  LStreams := FPair.Server.Streams;
+  CheckTrue(LStreams.TryOpen(TQuicStreamDirection.Unidirectional, Result), 'a stream');
+  CheckEquals(System.Length(AData), LStreams.Write(Result, AData, 0, System.Length(AData)),
+    'taken');
+  LStreams.Finish(Result);
+  LStreams := nil;
+  FPair.Flush;
+end;
+
+procedure TTestQuicPathPairs.TestATailSentToACopiedAddressIsRecoveredOnTheReturn;
+var
+  LData, LGot: TBytes;
+  LId: UInt64;
+begin
+  LData := TSupportQuicPair.Pattern(1000, 7);
+  LId := SendATailToACopiedAddress(LData);
+  FPair.Link.Block(TQuicSide.Server, False);
+  FPair.Link.Block(TQuicSide.Client, False);
+  // one packet of the client brings the server back; neither side has anything more to send
+  FPair.Client.Ping;
+  CheckTrue(FPair.Receive(TQuicSide.Client, LId, System.Length(LData), 5000000, LGot),
+    'the tail arrives');
+  CheckEqualBytes('the tail', LData, LGot);
+  CheckTrue(TConnectionPaths.SameAddress(FPair.Server.Info.Remote, FPair.ClientAddress),
+    'back with the client');
+end;
+
+procedure TTestQuicPathPairs.TestATailSentOnAPathThatFailedIsRecovered;
+var
+  LData, LGot: TBytes;
+  LId: UInt64;
+begin
+  LData := TSupportQuicPair.Pattern(1000, 7);
+  LId := SendATailToACopiedAddress(LData);
+  // nothing passes until the server has given the other address up
+  FPair.RunFor(5000000);
+  CheckEquals(1, FPair.EventCount(TQuicSide.Server,
+    TQuicConnectionEventKind.PathValidationFailed), 'validation failed');
+  FPair.Link.Block(TQuicSide.Server, False);
+  FPair.Link.Block(TQuicSide.Client, False);
+  CheckTrue(FPair.Receive(TQuicSide.Client, LId, System.Length(LData), 60000000, LGot),
+    'the tail arrives');
+  CheckEqualBytes('the tail', LData, LGot);
+end;
+
 procedure TTestQuicPathPairs.EstablishWithAZeroLengthClientId;
 var
   LSetup: TSupportQuicSetup;
@@ -3557,7 +3834,7 @@ end;
 
 procedure TTestQuicPathPairs.TestThePathLeftExpiresAloneWhenTheMoveGoesOnToAnother;
 var
-  LStep: Int32;
+  LStep, LMark, LDeadlines: Int32;
   LDeadline: TQuicInstant;
 begin
   Establish(True);
@@ -3566,15 +3843,35 @@ begin
   FPair.InjectOn(TQuicSide.Server, ServerLocal(2), FPair.ClientAddress, PingPacketTo(5000, nil));
   FPair.Flush;
   FPair.RunFor(2500000);
+  CheckTrue(ChallengesFrom(ServerLocal(1), 0) > 0, 'the path left was asked');
   FPair.InjectOn(TQuicSide.Server, ServerLocal(3), FPair.ClientAddress, PingPacketTo(5001, nil));
   FPair.Flush;
-  // its deadline passes before that of the current path, which goes on asking
-  for LStep := 1 to 800 do
+  // a validation lasts three probe timeouts of a new path, about 3 s: that of the path left
+  // ends first, and that of the current one about 2.5 s later
+  LMark := 0;
+  LDeadlines := 0;
+  for LStep := 1 to 280 do
   begin
     FPair.RunFor(10000);
+    if LStep = 70 then
+      LMark := FPair.SentCount;
     if FPair.Server.NextTimeout(LDeadline) then
+    begin
+      Inc(LDeadlines);
       CheckTrue(LDeadline > FPair.Clock.Now, 'no timer is set for an instant that has passed');
+    end;
   end;
+  CheckTrue(LDeadlines > 0, 'deadlines were looked at');
+  CheckEquals(0, ChallengesFrom(ServerLocal(1), LMark), 'the path left is asked no more');
+  CheckTrue(ChallengesFrom(ServerLocal(3), LMark) > 0, 'the current one still is');
+  CheckEquals(0, FPair.EventCount(TQuicSide.Server,
+    TQuicConnectionEventKind.PathValidationFailed), 'and has not failed');
+  // the path that expired is still the one to go back to
+  FPair.RunFor(2000000);
+  CheckEquals(1, FPair.EventCount(TQuicSide.Server,
+    TQuicConnectionEventKind.PathValidationFailed), 'the current one fails in its time');
+  CheckTrue(TConnectionPaths.SameAddress(FPair.Server.Info.Local, ServerLocal(1)),
+    'back on the first path');
 end;
 
 procedure TTestQuicPathPairs.TestAnInitialDoesNotFixTheClientsLocal;

@@ -23,8 +23,8 @@ type
   /// read no clock themselves. Thread-safe.</summary>
   IQuicMonotonicClock = interface(IInterface)
     ['{7B1D3C0A-58A6-4D0F-9E1E-3F6C2A94B7D2}']
-    /// <summary>Microseconds from an arbitrary origin; never decreases and is never stepped by a
-    /// wall-clock change.</summary>
+    /// <summary>Microseconds from an arbitrary origin; never decreases and is never stepped by
+    /// a wall-clock change.</summary>
     function Now: TQuicInstant;
   end;
 
