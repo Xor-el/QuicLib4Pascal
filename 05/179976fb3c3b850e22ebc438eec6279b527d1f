@@ -1,0 +1,27 @@
+QuicLib.Net/src/QlpQuicEventLoop.pas
+  s_671f8b9dad349d::t_d5243599a11c5b 93-94
+QuicLib.Tests/src/QuicClientMigrationTests.pas
+  s_671f8b9dad349d::t_f9d593cbcb26fb 1052-1058
+QuicLib.Tests/src/QuicEcnTests.pas
+  s_671f8b9dad349d::t_a6d1f182c7f90a 67-69,93-94,96-98,220,315,319-329,367,376,384,387,395,402,410,417,419,428,431,448,450,452,459-460,468,472,480-508,510,512-513,516-530,532-540,542-543,546,548,550-559,567,570,577,595,599,632,649,657,671,683,687,697,706,737,757,760,763,1328,1348-1349
+QuicLib/src/Connection/QlpQuicConnection.pas
+  s_671f8b9dad349d::t_3c372faac7aae1 278-279,281,2769-2775,5322,5393-5394,5401,5415,5502
+QuicLib/src/Recovery/QlpEcnValidator.pas
+  s_671f8b9dad349d::t_98c5090228f190 31-32,47-64,86-90,105-107,109-115,118,121-123,125,137-138,143,148,150,155,168-170,183,189-196,198,203-205,207,218-219,221-223,229,231-232,234-235,237,242,251,256,258,266-277,279,282-283,286-292,294,296-297,303-304,309,317,319-323,325,338,347,349,352,356,364,366-368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05179976fb3c3b850e22ebc438eec6279b527d1f",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
