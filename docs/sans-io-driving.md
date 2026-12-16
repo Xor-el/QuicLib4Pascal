@@ -44,15 +44,17 @@ var
   LReply: TBytes;
   LId: UInt64;
   LSent, LCount: Int32;
-  LOpen, LFinished: Boolean;
+  LOpen, LSendDone, LFinished: Boolean;
 
   procedure SendRest;
   begin
-    if not LOpen or (LSent = Length(AMessage)) then
+    if not LOpen or LSendDone then
       Exit;
-    Inc(LSent, LConnection.Streams.Write(LId, AMessage, LSent, Length(AMessage) - LSent));
-    if LSent = Length(AMessage) then
-      LConnection.Streams.Finish(LId);
+    if LSent < Length(AMessage) then
+      Inc(LSent, LConnection.Streams.Write(LId, AMessage, LSent, Length(AMessage) - LSent));
+    LSendDone := LSent = Length(AMessage);
+    if LSendDone then
+      LConnection.Streams.Finish(LId);      // an empty message is just the end of the stream
   end;
 
   // the peer may allow no stream yet, and says so later with StreamsAvailable
@@ -73,6 +75,7 @@ begin
     SetLength(LReply, 4096);
     LSent := 0;
     LOpen := False;
+    LSendDone := False;
     repeat
       LLoop.RunOnce(TQuicEventLoop.MaxWait);  // the longest wait, a TQuicDuration
       while LDriver.TryNextConnectionEvent(LHandle, LEvent) do
@@ -103,7 +106,7 @@ Over a socket that implements `IQuicSegmentedDatagramSocket`, such as `TQuicUdpS
 
 ## Path MTU discovery
 
-Connections send datagrams of 1200 bytes until the handshake is confirmed, then probe for the size the path carries (RFC 9000 14.3, RFC 8899): one probe at the largest payload the endpoint is set to (1472 on IPv4, 1452 on IPv6), then smaller ones when three of a size are lost. Nothing reads ICMP. The size is kept for each pair of addresses and falls back to 1200 where packets of the larger size stop arriving. Probing relies on the datagrams not being fragmented, which a socket must see to: one that may fragment to a family (`MayFragmentIpv4`, `MayFragmentIpv6` of `TQuicDatagramSocketCapability`) makes every probe to that family look as if it passed. Call `LimitSendPayload(TQuicAddressFamily.IPv4, 1200)` (IPv4 includes IPv4-mapped IPv6 peers) or the IPv6 form on the endpoint before it is used over such a socket; `TQuicNetCore` does. On a system with no IPv4 don't-fragment option for an IPv6 socket (NetBSD, OpenBSD, DragonFly), a dual-stack socket keeps IPv4 peers at 1200 bytes and IPv6 peers probe as usual. Settings are in `WithPathMtu`, and `TQuicConnectionInfo.MaxUdpPayloadSize` is the size in use.
+Connections send datagrams of 1200 bytes until the handshake is confirmed, then probe for the size the path carries (RFC 9000 14.3, RFC 8899): one probe at the largest payload the endpoint is set to (1472 on IPv4, 1452 on IPv6), then smaller ones when three of a size are lost. Nothing reads ICMP. The size is kept for each pair of addresses and falls back to 1200 where packets of the larger size stop arriving. Probing relies on the datagrams not being fragmented, which a socket must see to: one that may fragment to a family (`MayFragmentIpv4`, `MayFragmentIpv6` of `TQuicDatagramSocketCapability`) makes every probe to that family look as if it passed. Call `LimitSendPayload(TQuicAddressFamily.IPv4, 1200)` (IPv4 includes IPv4-mapped IPv6 peers) or the IPv6 form on the endpoint before it is used over such a socket; `TQuicClient` and `TQuicServer` do. A dual-stack `TQuicUdpSocket` reports `MayFragmentIpv4` where the system gives it no way to keep IPv4 datagrams whole: IPv4 peers then stay at 1200 bytes and IPv6 peers probe as usual. Settings are in `WithPathMtu`, and `TQuicConnectionInfo.MaxUdpPayloadSize` is the size in use.
 
 ## Your own loop
 

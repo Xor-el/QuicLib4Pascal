@@ -9,7 +9,7 @@ QuicLib4Pascal reaches TLS, cryptography, the network and time only through inte
 | Interface | Does | Default | Installed with |
 |---|---|---|---|
 | `IQuicTlsClientFactory`, `IQuicTlsServerFactory` | One TLS 1.3 handshake per connection | `TDefaultQuicTlsClientFactory`, `TDefaultQuicTlsServerFactory`, over a TlsLib configuration | `TQuicClientConfigBuilder.Create`, `TQuicServerConfigBuilder.Create` |
-| `IQuicCryptoProvider` | HKDF, packet and header protection keys, random bytes | `TDefaultQuicCryptoProvider` | `TQuicEndpointConfigBuilder.Create`, `TQuicServerConfigBuilder.Create` |
+| `IQuicCryptoProvider` | HKDF, packet and header protection keys, random bytes | `TDefaultQuicCryptoProvider` | `TQuicEndpointConfigBuilder.Create` |
 | `ICongestionControllerFactory` | The congestion controller of each connection | CUBIC; `TNewRenoControllerFactory` and `TBbrControllerFactory` are the others supplied | `WithCongestion` on the transport builder |
 | `IQuicTraceSinkFactory` | The trace sink of each connection | none (no tracing); `TQlog.Directory` for qlog files | `WithTrace` on the endpoint builder, or `TQuicLibOptions.Trace` |
 | `IConnectionIdGeneratorFactory` | Connection IDs | Random, 8 bytes | `WithConnectionIdGenerator` |
@@ -128,7 +128,9 @@ type
 
 function TMyResolver.Resolve(const AContext: TQuicPeerVerdictContext; out AAlert: Byte): Boolean;
 begin
-  Result := Length(AContext.Chain) > 0;   // look at AContext.Chain, HostName, OcspStaple ...
+  // reject until a check of your own, over AContext.Chain, HostName, OcspStaple ..., passes:
+  // what the TLS configuration deferred (revocation, say) is checked here or not at all
+  Result := False;
   AAlert := 42;                            // the TLS alert sent on a rejection: 42 = bad_certificate
 end;
 

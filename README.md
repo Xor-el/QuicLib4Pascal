@@ -209,6 +209,7 @@ begin
     if LConnection.TryAcceptStream(10000, LStream) then
     begin
       // read, write and Finish exactly as the client does
+      LConnection.WaitClosed(10000);                          // let the client close first
     end;
 end;
 ```

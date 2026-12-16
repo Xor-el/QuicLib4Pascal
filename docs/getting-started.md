@@ -22,7 +22,7 @@ QuicLib4Pascal/QuicLib/src/Packages/Delphi/QuicLib4PascalPackage.dpk
 QuicLib4Pascal/QuicLib.Net/Packages/Delphi/QuicLib.Net.dpk
 ```
 
-`QuicLib4PascalPackage` is the protocol core and the `TQuicLib` facade; it opens no socket and starts no thread. `QuicLib.Net` adds UDP sockets, `TQuicClient`, `TQuicServer` and `TQuicEventLoop`. On Unix with FPC, list `cthreads` first in your program's `uses`: `TQuicClient` and `TQuicServer` run threads.
+`QuicLib4PascalPackage` is the protocol core and the `TQuicLib` facade; it opens no socket and starts no thread. `QuicLib.Net` adds UDP sockets, `TQuicClient`, `TQuicServer` and `TQuicEventLoop`. On Unix with FPC, list `cthreads` first in your program's `uses`: `TQuicClient` and `TQuicServer` run threads. The snippets are written for Delphi mode: put `{$mode delphi}` in the FPC units and programs that use them.
 
 ## 2. A certificate to test with
 

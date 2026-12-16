@@ -104,7 +104,7 @@ QUIC-side only. TLS is 1.3 only. Packets are protected with an AEAD and header p
 
 ## Left to the application
 
-- **The number of established connections.** The library does not cap it. Each can hold up to its connection window of unread data and as much again waiting to be sent, so cap what you accept.
+- **The number of established connections.** The library does not cap it. Each can hold up to its connection window of unread data, the send buffer (`WithSendBufferLimit`) of data not yet acknowledged and, where datagrams are enabled, its datagram queues; with `TQuicServer` add up to `MaxUnsentPerStream` for every stream being written. Cap what you accept.
 - **Idle and slow peers.** The idle timeout (30 s) ends a silent peer, not one that keeps sending a little. Set your own deadlines.
 - **Rate limiting and packet floods.** Use the network in front of the server.
 - **Reading and accepting.** Untaken connections hold backlog places; unread streams hold memory.

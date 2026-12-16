@@ -213,7 +213,7 @@ type
     DroppedEvents: Int64;
     /// <summary>The datagrams received that were dropped because the application did not take
     /// them in time. Those a server's core drops from its own queue before the handshake
-    /// completes (TQuicTransportConfig.DatagramReceiveBufferSize) are not counted.</summary>
+    /// completes (IQuicTransportConfig.DatagramReceiveBufferSize) are not counted.</summary>
     DroppedReceivedDatagrams: Int64;
     /// <summary>The datagrams taken by TrySendDatagram or SendDatagram that the core could not
     /// take when the I/O thread applied them, because its limit fell after a rejection of 0-RTT

@@ -2,7 +2,7 @@
 
 **QuicLib4Pascal docs** · [Home](README.md) · [Getting started](getting-started.md) · Cookbook · [Pluggable parts](pluggable-tls-and-crypto.md) · [Driving the core](sans-io-driving.md) · [Security model](security-model.md)
 
-Task-oriented recipes. Each is self-contained — copy one without reading the rest. Throughout, `LSetup` is the `TQuicClientSetup` or `TQuicServerSetup` from `TQuicLib.NewClient` or `NewServer`, `LClient` and `LServer` are the `IQuicClient` and `IQuicServer` that `TQuicClient.Open` and `TQuicServer.Open` return, `LConnection` is an `IQuicNetConnection` from `Connect` or `TryAccept`, `LStream` is an `IQuicNetStream` from `TryOpenStream` or `TryAcceptStream`, `LEndpointBuilder`, `LServerBuilder` and `LClientBuilder` are the builders of a hand-built configuration ([Pluggable parts §2](pluggable-tls-and-crypto.md#2-plug-in-a-tls-configuration-of-your-own)), and `LoadFile` is the small helper from [Getting started §2](getting-started.md#2-a-certificate-to-test-with). A timeout is in milliseconds; zero or less waits without bound. New to the library? Read [Getting started](getting-started.md) first.
+Task-oriented recipes. Each is self-contained — copy one without reading the rest. Throughout, `LSetup` is the `TQuicClientSetup` or `TQuicServerSetup` from `TQuicLib.NewClient` or `NewServer`, `LClient` and `LServer` are the `IQuicClient` and `IQuicServer` that `TQuicClient.Open` and `TQuicServer.Open` return, `LConnection` is an `IQuicNetConnection` from `Connect` or `TryAccept`, `LStream` is an `IQuicNetStream` from `TryOpenStream` or `TryAcceptStream`, `LEndpointBuilder`, `LServerBuilder` and `LClientBuilder` are the builders of a hand-built configuration and `LCrypto` is its crypto provider ([Pluggable parts §2](pluggable-tls-and-crypto.md#2-plug-in-a-tls-configuration-of-your-own)), and `LoadFile` is the small helper from [Getting started §2](getting-started.md#2-a-certificate-to-test-with). A timeout is in milliseconds; zero or less waits without bound. New to the library? Read [Getting started](getting-started.md) first.
 
 **Recipes**
 
@@ -13,6 +13,7 @@ Task-oriented recipes. Each is self-contained — copy one without reading the r
 - [Serve IPv4 and IPv6](#serve-ipv4-and-ipv6)
 - [Use a TLS configuration of your own](#use-a-tls-configuration-of-your-own)
 - [Choose the application protocol (ALPN)](#choose-the-application-protocol-alpn)
+- [Serve several names on one port](#serve-several-names-on-one-port)
 - [Inspect the connection](#inspect-the-connection)
 - [Open several streams](#open-several-streams)
 - [Read and write a whole message](#read-and-write-a-whole-message)
@@ -96,10 +97,9 @@ type
 
 constructor TConnectionThread.Create(const AConnection: IQuicNetConnection);
 begin
-  inherited Create(True);
   FreeOnTerminate := True;
   FConnection := AConnection;
-  Start;
+  inherited Create(False);   // it runs once the constructor has returned
 end;
 
 procedure TConnectionThread.Execute;
@@ -555,7 +555,7 @@ uses QlpQuicCommonTypes, QlpIQuicNet;
 LClient.Rebind(TQuicAddress.Parse('0.0.0.0', 0), True);
 ```
 
-With `False` each connection first validates the new path and then moves to it, so nothing is lost while the old network still works; with `True` it moves at once and the old socket is closed first. `Rebind` does not wait for the server: `PathSwitched` and `PathValidationFailed` arrive by `TryNextEvent`, and `LConnection.Info.Local` is the address in use.
+With `False` each connection first validates the new path and then moves to it, so nothing is lost while the old network still works; with `True` it moves at once and the old socket is closed first. `Rebind` does not wait for the server: `PathSwitched` and `PathValidationFailed` arrive by `TryNextEvent`, and `LConnection.Info.Connection.Local` is the address in use.
 
 To try a path before you move to it, open one:
 
