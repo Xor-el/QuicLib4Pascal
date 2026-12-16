@@ -19,7 +19,6 @@ uses
   QlpQuicCongestionTypes,
   QlpQuicCommonTypes,
   QlpQuicTimeMath,
-  QlpRecoveryTypes,
   QlpSentPackets;
 
 type

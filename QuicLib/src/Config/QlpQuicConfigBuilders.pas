@@ -33,8 +33,6 @@ uses
   QlpIQuicTraceSink,
   QlpQuicPacketHeader,
   QlpIQuicSecretBuffer,
-  QlpQuicSecretBuffer,
-  QlpQuicSecureMemory,
   QlpIQuicWallClock,
   QlpQuicSystemWallClock,
   QlpIConnectionIdGenerator,

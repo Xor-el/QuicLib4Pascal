@@ -15,6 +15,13 @@ unit QlpDynamicLibrary;
 
 interface
 
+uses
+{$IFDEF QUICLIB_MSWINDOWS}
+  QlpWindowsDynamicLibrary;
+{$ELSE}
+  QlpPosixDynamicLibrary;
+{$ENDIF}
+
 type
   /// <summary>Resolves platform entry points at runtime instead of linking them
   /// statically.</summary>
@@ -32,13 +39,6 @@ type
   end;
 
 implementation
-
-uses
-{$IFDEF QUICLIB_MSWINDOWS}
-  QlpWindowsDynamicLibrary;
-{$ELSE}
-  QlpPosixDynamicLibrary;
-{$ENDIF}
 
 type
 {$IFDEF QUICLIB_MSWINDOWS}

@@ -17,8 +17,7 @@ interface
 
 uses
   QlpQuicCongestionTypes,
-  QlpQuicCommonTypes,
-  QlpRecoveryTypes;
+  QlpQuicCommonTypes;
 
 type
   /// <summary>

@@ -19,8 +19,7 @@ uses
   SysUtils,
   QlpQuicTransportErrorCodes,
   QlpQuicCommonTypes,
-  QlpQuicFrame,
-  QlpQuicFrameTypes;
+  QlpQuicFrame;
 
 type
   /// <summary>

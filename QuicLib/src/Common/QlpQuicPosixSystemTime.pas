@@ -19,10 +19,11 @@ interface
 
 uses
 {$IFDEF FPC}
-  UnixType;
+  UnixType,
 {$ELSE}
-  Posix.Time;
+  Posix.Time,
 {$ENDIF}
+  QlpDynamicLibrary;
 
 type
   /// <summary>The libc clock_gettime sources, resolved once at unit initialization.</summary>
@@ -47,9 +48,6 @@ type
 implementation
 
 {$IF DEFINED(QUICLIB_UNIXLIKE)}
-
-uses
-  QlpDynamicLibrary;
 
 type
   TQuicClockChoice = record

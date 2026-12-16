@@ -21,7 +21,6 @@ uses
   SysUtils,
   Classes,
   SyncObjs,
-  QlpQuicCommonTypes,
   QlpQuicConnectionTypes,
   QlpQuicStreamId,
   QlpQuicNetExceptions,

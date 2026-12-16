@@ -22,7 +22,6 @@ uses
   QlpQuicVarInt,
   QlpQuicWriter,
   QlpIQuicCryptoProvider,
-  QlpQuicPacketHeader,
   QlpPacketBuilder,
   QlpHeaderProtection,
   QlpAckRanges,

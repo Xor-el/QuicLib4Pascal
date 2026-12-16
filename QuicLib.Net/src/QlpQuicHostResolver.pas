@@ -17,10 +17,8 @@ interface
 
 uses
   SysUtils,
-  QlpQuicExceptions,
   QlpQuicCommonTypes,
   QlpIpLiteral,
-  QlpQuicHostLookup,
   QlpQuicNetTypes,
   QlpIQuicHostResolver,
   QlpQuicUdpSocket;

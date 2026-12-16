@@ -16,7 +16,8 @@ unit QlpQuicSystemWallClock;
 interface
 
 uses
-  QlpIQuicWallClock;
+  QlpIQuicWallClock,
+  QlpQuicSystemTime;
 
 type
   /// <summary>The system's UTC time: GetSystemTimeAsFileTime on Windows, CLOCK_REALTIME elsewhere.
@@ -29,9 +30,6 @@ type
   end;
 
 implementation
-
-uses
-  QlpQuicSystemTime;
 
 { TQuicSystemWallClock }
 

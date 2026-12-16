@@ -45,7 +45,6 @@ uses
   QlpQuicUdpSocket,
   QlpQuicNetExceptions,
   QlpQuicNetTypes,
-  QlpQuicHostResolver,
   QlpQuicNetStates,
   QlpQuicNetRequests,
   QlpIQuicNetVerdictPool;

@@ -17,7 +17,8 @@ interface
 
 uses
   QlpQuicCommonTypes,
-  QlpIQuicMonotonicClock;
+  QlpIQuicMonotonicClock,
+  QlpQuicSystemTime;
 
 type
   /// <summary>The system's elapsed-time source, in microseconds: QueryPerformanceCounter on
@@ -33,9 +34,6 @@ type
   end;
 
 implementation
-
-uses
-  QlpQuicSystemTime;
 
 { TQuicSystemMonotonicClock }
 

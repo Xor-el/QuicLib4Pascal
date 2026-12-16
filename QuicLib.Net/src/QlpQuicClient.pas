@@ -28,7 +28,8 @@ uses
   QlpIQuicHostResolver,
   QlpIQuicNet,
   QlpIQuicNetCore,
-  QlpQuicNetCore;
+  QlpQuicNetCore,
+  QlpQuicUdpSocket;
 
 type
   /// <summary>
@@ -108,9 +109,6 @@ type
   end;
 
 implementation
-
-uses
-  QlpQuicUdpSocket;
 
 resourcestring
   SNilArgument = 'a nil argument';

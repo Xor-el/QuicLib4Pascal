@@ -18,8 +18,7 @@ interface
 uses
   QlpQuicCongestionTypes,
   QlpQuicExceptions,
-  QlpQuicCommonTypes,
-  QlpRecoveryTypes;
+  QlpQuicCommonTypes;
 
 type
   /// <summary>What an estimator knows of a path, to be put back later (RFC 9000 9.3); the peer's

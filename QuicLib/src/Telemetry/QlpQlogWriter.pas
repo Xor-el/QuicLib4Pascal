@@ -29,7 +29,6 @@ uses
   QlpQuicFrame,
   QlpQuicFrameReader,
   QlpQuicTransportParameters,
-  QlpEcnValidator,
   QlpIpLiteral,
   QlpDataEncoding,
   QlpQuicTraceTypes,

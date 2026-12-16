@@ -22,7 +22,6 @@ uses
   Classes,
   SyncObjs,
   Generics.Collections,
-  QlpQuicCommonTypes,
   QlpIQuicMonotonicClock,
   QlpIQuicPeerVerdict,
   QlpQuicPeerVerdicts,
