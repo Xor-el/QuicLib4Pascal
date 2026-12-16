@@ -4438,6 +4438,10 @@ begin
   // 7)
   LResponse[TQuicPacketSpace.ApplicationData] := LResponse[TQuicPacketSpace.ApplicationData] and
     ((not LCwndBlocked) or LProbe[TQuicPacketSpace.ApplicationData]);
+  // a client pads a datagram with an Initial packet, which then counts in flight, so its
+  // acknowledgment alone waits for room in the window too (RFC 9002 2, 7)
+  if (FSide = TQuicSide.Client) and LCwndBlocked and not LAnyProbe then
+    LSendAck[TQuicPacketSpace.Initial] := False;
   LPaced := False;
   FTimers.Disarm(TQuicTimer.Pacing);
   if LAnyData and not LCwndBlocked then
@@ -4965,6 +4969,7 @@ end;
 procedure TQuicConnection.BeginPathGeneration(ANow: TQuicInstant; AResetRtt: Boolean);
 var
   LSpace: TQuicPacketSpace;
+  LPacket: TSentPacket;
   LI: Int32;
 begin
   // what was in flight on the path left no longer counts, and the packets of the new path start
@@ -4976,10 +4981,19 @@ begin
   for LSpace := Low(TQuicPacketSpace) to High(TQuicPacketSpace) do
     if FSpaces[LSpace] <> nil then
     begin
+      // forgotten rather than declared lost by a threshold of RFC 9002 6.1, so no loss is
+      // traced; its mark is settled as that of a packet that will never be acknowledged
       FLoss.ShedReleased(LSpace);
       for LI := 0 to FLoss.RemovedCount - 1 do
-        RepeatFrames(FSpaces[LSpace], FLoss.Removed(LI).FramesHandle);
+      begin
+        LPacket := FLoss.Removed(LI);
+        if LPacket.EcnMark > 0 then
+          FEcn.OnMarkedLost(LPacket.EcnMark);
+        RepeatFrames(FSpaces[LSpace], LPacket.FramesHandle);
+      end;
     end;
+  if FSink <> nil then
+    TraceEcn(ANow);
   FRate.OnFlightReleased(FLoss.BytesInFlight);
   FPacer.OnFlightReduced;
   UpdateLossTimer(ANow);

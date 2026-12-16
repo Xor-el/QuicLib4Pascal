@@ -40,7 +40,8 @@ type
   /// done; a FIN received is StreamReadable, and Read then gives AFinished.
   /// DatagramSizeChanged: the largest payload IQuicDatagrams.MaxSize allows changed from one
   /// size to another, as the size of the path did or the 0-RTT limit ended; queued datagrams
-  /// that no longer fit were dropped (RFC 9221 5).</summary>
+  /// that no longer fit were dropped (RFC 9221 5). DatagramReceived: a datagram arrived while
+  /// none waited; call IQuicDatagrams.TryReceive until it is False.</summary>
   TQuicConnectionEventKind = (HandshakeDataReady, HandshakeComplete, HandshakeConfirmed,
     EarlyDataRejected, PeerCertificateReceived, ResumptionDataWanted, StreamOpened,
     StreamReadable, StreamWritable, StreamAcknowledged, StreamResetByPeer, StreamStoppedByPeer,

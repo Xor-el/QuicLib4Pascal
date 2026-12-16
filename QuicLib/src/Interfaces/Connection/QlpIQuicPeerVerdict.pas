@@ -24,8 +24,8 @@ type
   /// <summary>
   /// The park of a connection for an out-of-band verdict on the peer certificate, which a
   /// PeerCertificateReceived event announces. The chain and staple are on the connection's Info.
-  /// Every member but Awaiting raises EQuicInvalidOperationException unless a verdict
-  /// is awaited.
+  /// ValidatedPath, RevocationPosture, HostName and Budget raise
+  /// EQuicInvalidOperationException unless a verdict is awaited.
   /// </summary>
   IQuicPeerVerdict = interface(IInterface)
     ['{B4F8EF3D-CF96-4C0F-B626-D24377213D33}']

@@ -44,7 +44,8 @@ type
     function TrySend(const AData: TBytes; AOffset, ALength: Int32): TQuicDatagramSendResult;
     /// <summary>The oldest datagram received, handed over; False when none is left. The oldest
     /// are dropped when the receive buffer is full. A datagram received before a close stays
-    /// readable.</summary>
+    /// readable. The DatagramReceived event is raised only for one that arrives while none
+    /// waits, so call this until it is False.</summary>
     function TryReceive(out AData: TBytes): Boolean;
   end;
 

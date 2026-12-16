@@ -48,7 +48,9 @@ type
     /// that binds a wildcard address and reports the destination of each datagram. The client
     /// then takes the first local address named by a packet that is not Initial, and until it
     /// has one, cannot probe another. Raises EQuicArgumentException for a nil config, an ARemote
-    /// of family None or a version the endpoint does not speak.</summary>
+    /// of family None, a version the endpoint does not speak or a server name TLS refuses, and
+    /// EQuicNotSupportedException when the crypto provider lacks an algorithm the connection
+    /// needs.</summary>
     function Connect(ANow: TQuicInstant; const AConfig: IQuicClientConfig;
       const ALocal, ARemote: TQuicAddress; const AServerName: string;
       out AHandle: TQuicConnectionHandle): IQuicConnectionIo;

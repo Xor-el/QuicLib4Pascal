@@ -139,8 +139,9 @@ type
     /// one before it.</summary>
     function FollowsAck(AIndex: Int32): Boolean;
     /// <summary>Takes a live packet in flight out of flight, as sent on a path left behind (RFC
-    /// 9000 9.4): its bytes no longer count, and it stays for its frames and is never forgotten
-    /// for want of room. No effect on a packet not in flight.</summary>
+    /// 9000 9.4): its bytes no longer count, and it stays for its frames, outside the cap on
+    /// packets not in flight; beyond MaxReleased, TryShedReleased gives up the oldest. No
+    /// effect on a packet not in flight.</summary>
     procedure ReleaseFlight(AIndex: Int32);
     /// <summary>While more than MaxReleased packets taken out of flight are kept, resolves the
     /// oldest of them and gives it, so that the caller can repeat what it carried.</summary>

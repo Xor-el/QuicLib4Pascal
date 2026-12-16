@@ -192,6 +192,8 @@ type
     procedure Challenges(const AData: TBytes; ANumber: UInt64);
     // a stream from the server longer than its window takes
     procedure FillTheWindow;
+    // the client's packets arrive from two addresses in turn, each with a PATH_CHALLENGE
+    procedure FloodFromTwoAddresses;
     function Responses(AFrom: Int32): TArray<TBytes>;
   protected
     procedure TearDown; override;
@@ -207,6 +209,7 @@ type
     procedure TestAResponseGoesOnceAnAcknowledgmentFreesTheWindow;
     procedure TestAFloodFromAPeerThatNeverAcknowledgesStaysBounded;
     procedure TestAFloodFromTwoAddressesInTurnStaysBounded;
+    procedure TestStreamDataOfAShedPacketIsSentAgain;
     procedure TestAResponseIsNotHeldBackByThePacer;
     procedure TestTheResponsePacketCarriesANonProbingFrame;
   end;
@@ -2054,6 +2057,37 @@ begin
   CheckEquals(2, System.Length(LAnswers), 'answered each time it came');
 end;
 
+procedure TTestQuicPathResponses.TestStreamDataOfAShedPacketIsSentAgain;
+var
+  LId: UInt64;
+  LStreams: IQuicStreams;
+  LData: TBytes;
+  LFrom, LI, LSent: Int32;
+  LFrame: TQuicFrame;
+begin
+  Established;
+  FPair.Link.Block(TQuicSide.Client, True);
+  LFrom := FPair.SentCount;
+  LStreams := FPair.Server.Streams;
+  CheckTrue(LStreams.TryOpen(TQuicStreamDirection.Unidirectional, LId), 'a stream');
+  LData := TSupportQuicPair.Pattern(1000, 3);
+  LStreams.Write(LId, LData, 0, System.Length(LData));
+  LStreams.Finish(LId);
+  LStreams := nil;
+  FPair.Flush;
+  // the packet of the data leaves flight at the first move, and is the oldest to be shed
+  FloodFromTwoAddresses;
+  // the pacer lets the data go, and no probe timeout is due this soon
+  FPair.RunFor(10000);
+  LSent := 0;
+  for LI := LFrom to FPair.SentCount - 1 do
+    if (FPair.Sent(LI).Towards = TQuicSide.Client) and
+      TSupportQuicWire.TryFind(TSupportQuicWire.Parse(FPair.Sent(LI).Data, TQuicSide.Client),
+      TQuicPacketType.OneRtt, TQuicFrameKind.Stream, LFrame) then
+      Inc(LSent);
+  CheckTrue(LSent > 1, Format('the data was sent %d times', [LSent]));
+end;
+
 procedure TTestQuicPathResponses.FillTheWindow;
 var
   LId: UInt64;
@@ -2150,15 +2184,12 @@ begin
   CheckTrue(LServer.SentFrameRoom <= 100, Format('%d frame records', [LServer.SentFrameRoom]));
 end;
 
-procedure TTestQuicPathResponses.TestAFloodFromTwoAddressesInTurnStaysBounded;
+procedure TTestQuicPathResponses.FloodFromTwoAddresses;
 var
-  LI, LBound: Int32;
-  LServer: TQuicConnection;
+  LI: Int32;
   LFirst, LSecond, LFrom: TQuicAddress;
   LFrames: TArray<TQuicFrame>;
 begin
-  Established;
-  FPair.Link.Block(TQuicSide.Client, True);
   LFirst := FPair.ClientAddress;
   LSecond := LFirst;
   LSecond.Port := LSecond.Port + 1;
@@ -2178,6 +2209,16 @@ begin
       TQuicConnection.MinUdpPayloadSize));
     FPair.Flush;
   end;
+end;
+
+procedure TTestQuicPathResponses.TestAFloodFromTwoAddressesInTurnStaysBounded;
+var
+  LBound: Int32;
+  LServer: TQuicConnection;
+begin
+  Established;
+  FPair.Link.Block(TQuicSide.Client, True);
+  FloodFromTwoAddresses;
   CheckTrue(FPair.EventCount(TQuicSide.Server, TQuicConnectionEventKind.PeerMigrated) > 2000,
     'the server moved each time');
   LServer := FPair.Server as TQuicConnection;

@@ -79,16 +79,27 @@ type
 
   IQuicTransportConfigBuilder = interface(IInterface)
     ['{A1CFB44B-94B6-4AC5-ABC3-E83C348551B1}']
+    /// <summary>10000000 unless set; raises EQuicArgumentException above 2^62-1.</summary>
     function WithConnectionWindow(AValue: UInt64): IQuicTransportConfigBuilder;
+    /// <summary>1250000 unless set; raises EQuicArgumentException above 2^62-1.</summary>
     function WithStreamWindow(AValue: UInt64): IQuicTransportConfigBuilder;
+    /// <summary>100 unless set; raises EQuicArgumentException above 2^60 (RFC 9000
+    /// 4.6).</summary>
     function WithMaxStreamsBidi(AValue: UInt64): IQuicTransportConfigBuilder;
+    /// <summary>100 unless set; raises EQuicArgumentException above 2^60.</summary>
     function WithMaxStreamsUni(AValue: UInt64): IQuicTransportConfigBuilder;
-    /// <summary>10000000 unless set.</summary>
+    /// <summary>10000000 unless set; raises EQuicArgumentException above 2^62-1.</summary>
     function WithSendBufferLimit(AValue: UInt64): IQuicTransportConfigBuilder;
+    /// <summary>30000 unless set; 0 is none. Raises EQuicArgumentException above
+    /// 2^62-1.</summary>
     function WithMaxIdleTimeoutMs(AValue: UInt64): IQuicTransportConfigBuilder;
     /// <summary>333 unless set; 1 to 1099511627, else EQuicArgumentException.</summary>
     function WithInitialRttMs(AValue: UInt64): IQuicTransportConfigBuilder;
+    /// <summary>3 unless set; raises EQuicArgumentException above 20 (RFC 9000
+    /// 18.2).</summary>
     function WithAckDelayExponent(AValue: UInt64): IQuicTransportConfigBuilder;
+    /// <summary>25 unless set; raises EQuicArgumentException above 16383 (RFC 9000
+    /// 18.2).</summary>
     function WithMaxAckDelayMs(AValue: UInt64): IQuicTransportConfigBuilder;
     /// <summary>5 unless set; 2 to TQuicTransportParameters.MaxActiveConnectionIdLimit, else
     /// EQuicArgumentException.</summary>
@@ -150,6 +161,8 @@ type
 
   IQuicEndpointConfigBuilder = interface(IInterface)
     ['{D1F4A6B8-5C27-4E93-8B0A-72E6C1D9F345}']
+    /// <summary>QUIC v1 and v2 unless set, by preference. Raises EQuicArgumentException for an
+    /// empty list, a version not supported or one listed twice.</summary>
     function WithSupportedVersions(const AVersions: TArray<UInt32>): IQuicEndpointConfigBuilder;
     /// <summary>No tracing unless set, or set to nil.</summary>
     function WithTrace(const AFactory: IQuicTraceSinkFactory): IQuicEndpointConfigBuilder;
@@ -196,7 +209,11 @@ type
 
   IQuicClientConfigBuilder = interface(IInterface)
     ['{3E7A91C4-0D2B-4F66-A8D5-72C9B10E4A93}']
+    /// <summary>The defaults of the transport builder unless set; nil raises
+    /// EQuicArgumentException.</summary>
     function WithTransport(const ATransport: IQuicTransportConfig): IQuicClientConfigBuilder;
+    /// <summary>QUIC v1 unless set; raises EQuicArgumentException for a version not
+    /// supported.</summary>
     function WithVersion(AVersion: UInt32): IQuicClientConfigBuilder;
     /// <summary>8 unless set; 8 to 20 (RFC 9000 7.2), else EQuicArgumentException.</summary>
     function WithInitialDcidLength(AValue: Int32): IQuicClientConfigBuilder;
@@ -253,7 +270,10 @@ type
 
   IQuicServerConfigBuilder = interface(IInterface)
     ['{C8F03B5D-7E12-4A9C-84B6-2D51A6E9037F}']
+    /// <summary>The defaults of the transport builder unless set; nil raises
+    /// EQuicArgumentException.</summary>
     function WithTransport(const ATransport: IQuicTransportConfig): IQuicServerConfigBuilder;
+    /// <summary>Off unless set.</summary>
     function WithEarlyData(AEnabled: Boolean): IQuicServerConfigBuilder;
     /// <summary>An empty context for none.</summary>
     function WithApplicationEarlyDataContext(const AContext: TBytes): IQuicServerConfigBuilder;

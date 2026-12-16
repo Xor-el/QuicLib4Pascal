@@ -126,7 +126,7 @@ begin
   try
     DiscardedAt(LPair, TQuicSide.Client, TQuicPacketSpace.Handshake);
     DiscardedAt(LPair, TQuicSide.Server, TQuicPacketSpace.Handshake);
-    // the client waits for HANDSHAKE_DONE
+    // the client discards them on HANDSHAKE_DONE, which comes in a 1-RTT packet
     LReceived := LPair.Recorder(TQuicSide.Client).Position(TQuicTraceEventKind.PacketReceived,
       TQuicPacketSpace.ApplicationData, 0);
     CheckTrue(LReceived >= 0, 'a 1-RTT packet arrived');
