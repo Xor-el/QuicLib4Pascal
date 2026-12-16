@@ -632,14 +632,15 @@ end;
 uses SysUtils, QlpIQuicNet;
 
 begin
+  // pick one: the first Close of a connection is the one that is sent; neither is waited for
   LConnection.Close;                                          // application error 0
-  LConnection.Close(42, TEncoding.UTF8.GetBytes('bye'));      // or a code and a reason, not waited for
+  // LConnection.Close(42, TEncoding.UTF8.GetBytes('bye'));   // or a code and a reason
   LConnection.WaitClosed(10000);                              // optional: until the closing period is over
   LServer.Close;                                              // closes every connection, within 5 s
 end;
 ```
 
-`LServer.Abort` instead of `Close` ends everything at once, and `Close(AGraceMs)` sets the time it may take. A client has the same calls. `Close` does nothing on a connection that is already closed or lost, so it needs no guard. Releasing a connection closes it at once, so a sender that must know its data arrived calls `WaitAcknowledged` on the stream after `Finish`, before it lets go.
+`LServer.Abort` instead of `Close` ends everything at once, and `Close(AGraceMs)` sets the time it may take; a socket with no room can add up to 100 ms. A client has the same calls. `Close` does nothing on a connection that is already closed or lost, so it needs no guard. Releasing a connection closes it at once, so a sender that must know its data arrived calls `WaitAcknowledged` on the stream after `Finish`, before it lets go.
 
 ## Tune the socket
 

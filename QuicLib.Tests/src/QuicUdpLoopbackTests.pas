@@ -262,6 +262,7 @@ type
     procedure TestAShorterDatagramEndsTheBatch;
     procedure TestADatagramThatCannotJoinGoesNext;
     procedure TestAHeldBatchGoesWhenTheSocketIsWritable;
+    procedure TestADrainDoesNotSpinOnADatagramWaiting;
     procedure TestACarriedDatagramGoesAfterTheBatchHeld;
     procedure TestALimitOfOneSendsEachDatagramAlone;
     procedure TestAHeldBatchGoesOneByOneOnceTheSocketStopsSegmenting;
@@ -2108,6 +2109,30 @@ begin
   CheckEquals(2, Memory.WriteWaitsAtFlip, 'both waits asked for room');
   CheckEquals(3, Memory.CallSegments(Memory.Calls - 1), 'the whole batch');
   CheckSent;
+end;
+
+procedure TTestQuicEventLoopSegments.TestADrainDoesNotSpinOnADatagramWaiting;
+var
+  LPeer: TSupportQuicMemorySocket;
+  LPeerSocket: IQuicDatagramSocket;
+  LData: TBytes;
+  LPasses: Int32;
+begin
+  Queue(1200, 2);
+  Start(32);
+  LPeer := TSupportQuicMemorySocket.Create(
+    TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, 4434));
+  LPeerSocket := LPeer;
+  TSupportQuicMemorySocket.Join(LPeer, Memory);
+  Memory.SetWritable(False);
+  // a wait that blocks as one on a real socket does
+  Memory.SetInstant(False);
+  SetLength(LData, 32);
+  LPeer.TrySend(LData, 0, System.Length(LData), Memory.LocalAddress, TQuicEcn.NotEct);
+  LPasses := Memory.Passes;
+  FLoop.Drain(50000);
+  CheckTrue(Memory.Passes - LPasses < 16, 'the datagram was read, not waited on');
+  CheckEquals(0, Memory.Waiting, 'and none is left');
 end;
 
 procedure TTestQuicEventLoopSegments.TestACarriedDatagramGoesAfterTheBatchHeld;

@@ -332,6 +332,7 @@ type
     procedure TestTheFirstPolicyTriesOnlyTheFirstAddress;
     procedure TestTheRacePolicyStartsTheSecondAddress;
     procedure TestConnectEarlyByNameFailsWhenEveryAddressEnds;
+    procedure TestConnectEarlyByNameRaisesTheFirstFailure;
     procedure TestTheServerNameIsTheHostWithoutItsDot;
     procedure TestTheTokenStoreIsAskedForTheHostWithoutItsDot;
     procedure TestConnectEarlyByNameAsksTheStoreForTheHostWithoutItsDot;
@@ -5539,6 +5540,39 @@ begin
   CheckTrue(LRaised, 'the budget ended it');
   CheckTrue(IsSentTo(4435), 'the first address was tried');
   CheckTrue(IsSentTo(OtherPort), 'and the second');
+end;
+
+procedure TTestQuicNetConnectByName.TestConnectEarlyByNameRaisesTheFirstFailure;
+var
+  LClientEndpoint, LServerEndpoint: IQuicEndpointConfig;
+  LClientConfig: IQuicClientConfig;
+  LServerConfig: IQuicServerConfig;
+  LSink: TSupportQuicMemorySocket;
+  LSinkSocket: IQuicDatagramSocket;
+  LStreams: TArray<IQuicNetStream>;
+  LRaised: Boolean;
+begin
+  TSupportQuicNetConfigs.Client(False, nil, LClientEndpoint, LClientConfig);
+  TSupportQuicNetConfigs.ServerWithAlpn(['other'], LServerEndpoint, LServerConfig);
+  FPair := TSupportQuicNetPair.CreateWith(LClientEndpoint, LClientConfig, LServerEndpoint,
+    LServerConfig);
+  FFake := TSupportQuicFakeHostResolver.Create;
+  FPair.Client.SetHostResolver(FFake);
+  // with a second peer only the server's port arrives: the first address stays silent
+  LSink := TSupportQuicMemorySocket.Create(Address(OtherPort + 1));
+  LSinkSocket := LSink;
+  TSupportQuicMemorySocket.Join(FPair.ClientSocket, LSink);
+  Fake.Answer('two.test', TArray<TQuicAddress>.Create(Address(OtherPort),
+    Address(FPair.ServerAddress.Port)));
+  LRaised := False;
+  try
+    FPair.Client.ConnectEarly('two.test', 443, [], 4000 * TSupportQuicNetScale.Time, LStreams);
+  except
+    on EQuicNetHandshakeTimeout do
+      LRaised := True;
+  end;
+  CheckTrue(LRaised, 'the timeout of the first, not the refusal of the second');
+  CheckTrue(IsSentTo(FPair.ServerAddress.Port), 'the second was tried');
 end;
 
 initialization

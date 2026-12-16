@@ -1,10 +1,10 @@
 name: QUIC fuzz
 
-# A long run of the decoder, connection and endpoint fuzzer: monthly and on demand. Every push
-# runs the fixed-seed smoke in make.yml. The seed is the first line of the run's output, and a
-# failure prints its round: a dispatch with that seed and that number of rounds reaches it
-# again. The build step also runs the unit suites, as that of every native job does. A schedule
-# runs from the default branch only.
+# A long run of the decoder, connection and endpoint fuzzer: monthly and on demand, both only
+# once this file is on the default branch. Every push runs the fixed-seed smoke in make.yml. The
+# seed is the first line of the run's output, and a failure prints its round: a dispatch with
+# that seed and that number of rounds reaches it again. The build step also runs the unit
+# suites, as that of every native job does.
 on:
   schedule:
     - cron: '0 3 2 * *'

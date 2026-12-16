@@ -372,10 +372,13 @@ type
     procedure SetHostResolver(const AResolver: IQuicHostResolver);
     /// <summary>Closes every connection and then the socket, within the default grace, which
     /// also bounds the wait for the certificate decision threads. A thread still in the
-    /// resolver then is left to end when the call returns.</summary>
+    /// resolver then is left to end when the call returns. Once the grace has passed, a socket
+    /// with no room is waited for as in Abort, so the call can return up to 100 ms after
+    /// it.</summary>
     procedure Close; overload;
     /// <summary>The same within AGraceMs; zero or less waits for the closing periods and,
-    /// without a bound, for the certificate decision threads.</summary>
+    /// without a bound, for the certificate decision threads. It can return up to 100 ms after
+    /// AGraceMs, as Close can.</summary>
     procedure Close(AGraceMs: Int32); overload;
     /// <summary>Closes at once, sending one close per connection and waiting for no decision
     /// thread. A socket with no room is waited for at most 100 ms in all; the closes it has not

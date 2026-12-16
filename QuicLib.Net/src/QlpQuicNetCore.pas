@@ -888,8 +888,10 @@ var
   LDeadline, LAttemptEnds, LLeftUs, LSliceUs: Int64;
   LCandidates: TArray<TQuicAddress>;
   LServerName: string;
+  LFirst: TQuicNetFailure;
   LI: Int32;
 begin
+  Result := nil;
   AStreams := nil;
   CheckMayWait;
   LDeadline := TQuicNetDeadline.After(ATimeoutMs);
@@ -898,6 +900,7 @@ begin
   // only the first address gets the early data in 0-RTT, which a second connection would
   // replay; when an attempt fails or uses up its share of the time, the next addresses are
   // tried one after the other, and the streams open once their handshake completes (RFC 8305 5)
+  LFirst := Default(TQuicNetFailure);
   for LI := 0 to High(LCandidates) do
   begin
     LAttemptEnds := LDeadline;
@@ -914,13 +917,27 @@ begin
         AStreams));
     except
       on EQuicNetHandshakeTimeout do
+      begin
+        // the last address has all that was left: the budget is spent
         if LI = High(LCandidates) then
           raise;
+        if LFirst.Kind = TQuicNetFailureKind.None then
+          LFirst.Kind := TQuicNetFailureKind.HandshakeTimeout;
+      end;
       on E: EQuicNetConnectionLost do
-        if (LI = High(LCandidates)) or TQuicConnectSteps.IsCertificateFailure(E.Error) then
+      begin
+        if TQuicConnectSteps.IsCertificateFailure(E.Error) then
           raise;
+        if LFirst.Kind = TQuicNetFailureKind.None then
+        begin
+          LFirst.Kind := TQuicNetFailureKind.ConnectionLost;
+          LFirst.Error := E.Error;
+        end;
+      end;
     end;
   end;
+  // every address failed: the first failure is the answer
+  LFirst.Check;
 end;
 
 function TQuicNetCore.TryAccept(AWait: Boolean; ATimeoutMs: Int32;

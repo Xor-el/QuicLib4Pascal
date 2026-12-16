@@ -552,7 +552,9 @@ begin
   FRig.Server.Socket.SetWritable(False);
   FRig.Server.Socket.SetWritableOnWriteWait;
   FRig.Server.Close(True);
-  CheckTrue(FRig.Server.Socket.SendCalls > LSends, 'the close was sent');
+  CheckTrue(FRig.Server.Socket.SendCallsAtFlip > LSends, 'room was waited for');
+  CheckTrue(FRig.Server.Socket.SendCalls > FRig.Server.Socket.SendCallsAtFlip,
+    'and the close sent once there was some');
   FRig.Client.Step;
   FRig.Client.Step;
   CheckTrue(LClient.Lost, 'and the client told');

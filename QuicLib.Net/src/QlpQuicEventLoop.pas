@@ -93,6 +93,8 @@ type
     // there was none, else ATaken came
     function ReadFrom(AIndex, AWanted: Int32; out ATaken: Int32): Boolean;
     procedure Receive;
+    // reads and drops one datagram of each socket the last wait found readable
+    procedure Discard;
   public
     /// <summary>A loop on the system's monotonic clock. Raises EQuicArgumentException for a nil
     /// argument.</summary>
@@ -121,8 +123,9 @@ type
     /// first.</summary>
     procedure ReceiveInput(AMaxWait: TQuicDuration);
     /// <summary>Sends until the driver has nothing left, waiting at most AMaxWait in all for a
-    /// socket that takes nothing; what is not sent by then stays held. For the end of a loop,
-    /// once no connection has more than a last datagram to send.</summary>
+    /// socket that takes nothing; what is not sent by then stays held, and what arrives
+    /// meanwhile is read and dropped. For the end of a loop, once no connection has more than a
+    /// last datagram to send.</summary>
     procedure Drain(AMaxWait: TQuicDuration);
     /// <summary>The second part of a pass: hands over the due timers and sends.</summary>
     procedure HandleTimeouts;
@@ -421,6 +424,17 @@ begin
   Receive;
 end;
 
+procedure TQuicEventLoop.Discard;
+var
+  LI, LLength: Int32;
+  LRemote: TQuicAddress;
+  LInfo: TQuicDatagramInfo;
+begin
+  for LI := 0 to High(FReadable) do
+    if FReadable[LI] then
+      FSockets.Socket(LI).TryReceive(FReceiveBuffer, LLength, LRemote, LInfo);
+end;
+
 procedure TQuicEventLoop.Drain(AMaxWait: TQuicDuration);
 var
   LEndsAt, LNow: Int64;
@@ -437,6 +451,8 @@ begin
     if LNow >= LEndsAt then
       Exit;
     FSockets.Wait(TQuicDuration(LEndsAt - LNow), FSockets.IndexOf(FPending.Local), FReadable);
+    // a datagram left unread would end every wait at once
+    Discard;
   until False;
 end;
 
