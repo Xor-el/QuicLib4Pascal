@@ -29,7 +29,6 @@ uses
   QlpQuicCommonTypes,
   QlpQuicConnectionTypes,
   QlpQuicSystemTime,
-  TlpIClock,
   QlpArrayUtilities,
   QlpDatagramQueue,
   QlpIQuicConfig,
@@ -2997,8 +2996,7 @@ begin
   LFetcher := TSupportQuicFetcher.Create(nil, LClock, OverrunMs);
   // the I/O thread makes a whole pass at that time, before the verdict is posted
   (LFetcher as TSupportQuicFetcher).AfterAdvance := DoQuiesceClient;
-  LCheck := TSupportQuicRevocationCheck.Create(LFetcher, False, nil,
-    TSupportQuicManualTicks.Create(LClock) as ITlsMonotonicClock);
+  LCheck := TSupportQuicRevocationCheck.Create(LFetcher, False, nil, LClock);
   TSupportQuicNetConfigs.LiveParkingClient(BudgetMs, LClientEndpoint, LClientConfig);
   TSupportQuicNetConfigs.LiveServer(LServerEndpoint, LServerConfig);
   FPair := TSupportQuicNetPair.CreateResolving(LClientEndpoint, LClientConfig,

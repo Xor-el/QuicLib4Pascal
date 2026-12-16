@@ -616,6 +616,8 @@ type
     FDestroyed: ISupportQuicCounter;
     function Resolve(const AContext: TCertificateVerdictContext;
       out ARejectAlert: TTlsAlertDescription): Boolean;
+    procedure Setup(const AFetcher: IHttpFetcher; AHard: Boolean;
+      const ADestroyed: ISupportQuicCounter; const ATicks: ITlsMonotonicClock);
   public
   var
     Calls: Int32;
@@ -629,9 +631,9 @@ type
     /// <summary>The destructor counts one on ADestroyed.</summary>
     constructor Create(const AFetcher: IHttpFetcher; AHard: Boolean;
       const ADestroyed: ISupportQuicCounter); overload;
-    /// <summary>The check measures the budget it has left on ATicks.</summary>
+    /// <summary>The check measures the budget it has left on AClock.</summary>
     constructor Create(const AFetcher: IHttpFetcher; AHard: Boolean;
-      const ADestroyed: ISupportQuicCounter; const ATicks: ITlsMonotonicClock); overload;
+      const ADestroyed: ISupportQuicCounter; const AClock: ISupportQuicManualClock); overload;
     destructor Destroy; override;
     /// <summary>The check as a resolver through the facade; when AOwning, it frees this object
     /// with its last reference.</summary>
@@ -2536,15 +2538,23 @@ end;
 constructor TSupportQuicRevocationCheck.Create(const AFetcher: IHttpFetcher; AHard: Boolean;
   const ADestroyed: ISupportQuicCounter);
 begin
-  Create(AFetcher, AHard, ADestroyed, TSystemMonotonicClock.Create as ITlsMonotonicClock);
+  inherited Create;
+  Setup(AFetcher, AHard, ADestroyed, TSystemMonotonicClock.Create as ITlsMonotonicClock);
 end;
 
 constructor TSupportQuicRevocationCheck.Create(const AFetcher: IHttpFetcher; AHard: Boolean;
+  const ADestroyed: ISupportQuicCounter; const AClock: ISupportQuicManualClock);
+begin
+  inherited Create;
+  Setup(AFetcher, AHard, ADestroyed,
+    TSupportQuicManualTicks.Create(AClock) as ITlsMonotonicClock);
+end;
+
+procedure TSupportQuicRevocationCheck.Setup(const AFetcher: IHttpFetcher; AHard: Boolean;
   const ADestroyed: ISupportQuicCounter; const ATicks: ITlsMonotonicClock);
 var
   LPosture: TRevocationPosture;
 begin
-  inherited Create;
   FDestroyed := ADestroyed;
   if AHard then
     LPosture := TRevocationPosture.Hard
