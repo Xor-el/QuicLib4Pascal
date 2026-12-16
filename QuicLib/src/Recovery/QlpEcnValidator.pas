@@ -50,7 +50,7 @@ type
     FTestingStart: TQuicInstant;
     // the packets of this validation sent marked, and the lost ones of them
     FSent, FLost: UInt64;
-    // the newest of its marks acknowledged, and the ones sent after it that have been lost since
+    // the newest of its marks acknowledged, and those sent after it that have been lost since
     FLargestAckedMark: UInt64;
     FLostInARow: Int32;
     // the first mark of this validation
@@ -59,6 +59,8 @@ type
     FSuspended: Boolean;
     // this testing is the retest that follows a suspension, in Testing
     FRetest: Boolean;
+    // an acknowledgment of its own marks came while testing and gave no verdict
+    FUndecided: Boolean;
     // the marks the ACK frame being read newly acknowledged: of this validation, of others,
     // and the largest of this one
     FAckedOwn, FAckedOther, FLargestAckedOwn: UInt64;
@@ -111,7 +113,8 @@ type
     /// raised the largest acknowledged of the space; the counts of any other do not count, and
     /// cannot fail validation (RFC 9000 13.4.2.1). The counts cannot be split between paths, so
     /// a rise short of the packets acknowledged, some of them of another validation, neither
-    /// fails nor validates. Returns True when the CE count rose: a congestion event (RFC 9000
+    /// fails nor validates, and the path is tested again if no more marks would follow.
+    /// Returns True when the CE count rose: a congestion event (RFC 9000
     /// 13.4.2.1, RFC 9002 7.3.1).
     /// </summary>
     function OnAck(ASpace: TQuicPacketSpace; AHasCounts: Boolean; const ACounts: TQuicEcnCounts;
@@ -168,10 +171,17 @@ begin
   FState := AState;
   FSuspended := False;
   FRetest := False;
+  FUndecided := False;
 end;
 
 procedure TEcnValidator.EndTesting;
 begin
+  // no more marks would follow to decide on
+  if FUndecided then
+  begin
+    StartTesting(True);
+    Exit;
+  end;
   Enter(TQuicEcnState.Unknown);
   if AllMarkedLost then
     Enter(TQuicEcnState.Failed);
@@ -346,7 +356,15 @@ begin
   // acknowledgment of what went before a move or a retest proves nothing of it (RFC 9000 A.4)
   if LOwn > 0 then
   begin
-    if not LUnsure and (FState in [TQuicEcnState.Testing, TQuicEcnState.Unknown]) then
+    if LUnsure then
+    begin
+      // the marks of the other validation are all older than those of a retest
+      if FState = TQuicEcnState.Testing then
+        FUndecided := True
+      else if FState = TQuicEcnState.Unknown then
+        StartTesting(True);
+    end
+    else if FState in [TQuicEcnState.Testing, TQuicEcnState.Unknown] then
       Enter(TQuicEcnState.Capable);
   end
   else if (FState = TQuicEcnState.Unknown) and FSuspended then

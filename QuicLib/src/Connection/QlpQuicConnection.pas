@@ -276,7 +276,8 @@ type
     FLoss: TLossDetector;
     FRate: TDeliveryRateEstimator;
     // ECN (RFC 9000 13.4): the validation, whether it had failed on the path left behind, the
-    // codepoint of the datagram being built and of the one being read, and the state last traced
+    // codepoint of the datagram being built and of the one being read, and the state last
+    // traced
     FEcn: TEcnValidator;
     FPreviousEcnFailed: Boolean;
     FOutEcn, FDatagramEcn: TQuicEcn;

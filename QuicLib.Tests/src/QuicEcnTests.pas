@@ -69,6 +69,9 @@ type
       ACount, ALargestMark: UInt64; ALargestIncreased: Boolean): Boolean;
     // the peer acknowledges ACount packets, the last sent among them
     procedure AckAll(ACount: Int32);
+    // two marks left on another path, ten sent on this one, and one ACK frame for all of
+    // them whose rise is short of the two
+    procedure AckShortWithAnotherPathsMarks(ATestOver: Boolean);
     // three marked packets sent and acknowledged
     procedure MakeCapable;
   protected
@@ -96,6 +99,8 @@ type
     procedure TestWhatWasSentElsewhereCountsForNothingOnAReturn;
     procedure TestAShortRiseThatCoversAnotherPathsMarksDoesNotFail;
     procedure TestAShortRiseDoesNotValidateOnAnotherPathsMarks;
+    procedure TestAnUndecidedTestIsFollowedByAnother;
+    procedure TestAnUndecidedAcknowledgmentWhileTestingLeadsToAnotherTest;
     procedure TestAfterARestartOnlyThePathsOwnPacketsCountAsLost;
     procedure TestEct1OfBeforeIsNoFaultOfTheNewPath;
     procedure TestOneProbeTimeoutDoesNotSuspend;
@@ -179,6 +184,9 @@ type
     // the pair, not yet connected
     procedure Prepare(AMode: TSupportQuicEcnMode; AMigration: Boolean);
     procedure Establish(AMode: TSupportQuicEcnMode; AMigration: Boolean);
+    // a copy from another address moves the server, nobody answers there, and the server goes
+    // back; the link stays blocked
+    procedure FailAMoveOfTheServer;
     // a pair whose client has a ticket for 0-RTT, not yet connected
     procedure PrepareResumption(AMode: TSupportQuicEcnMode);
     // opens a unidirectional stream of the client and writes AData and the end of it
@@ -218,6 +226,8 @@ type
     procedure TestACeMarkingLinkGivesCongestionEventsWithoutLoss;
     procedure TestAnIpChangeTestsAgain;
     procedure TestAFailedMoveTestsThePathReturnedToAgain;
+    procedure TestAFailedMoveLeavesAFailedPathFailed;
+    procedure TestAReturnToAPathThatFailedLeavesItFailed;
     procedure TestACongestionSignalAboutThePathLeftIsNotOneOfTheNewPath;
     procedure TestProbesAreNotMarked;
     procedure TestOneProbeTimeoutDoesNotSuspend;
@@ -325,6 +335,29 @@ begin
   for LI := 0 to Int32(ACount) - 1 do
     FEcn.OnMarkedAcked(ALargestMark - UInt64(LI));
   Result := FEcn.OnAck(ASpace, AHasCounts, ACounts, ALargestIncreased);
+end;
+
+procedure TTestQuicEcnValidator.AckShortWithAnotherPathsMarks(ATestOver: Boolean);
+var
+  LAway: UInt64;
+  LI: Int32;
+begin
+  FEcn.Restart;
+  Mark(2, TQuicPacketSpace.ApplicationData, 1000);
+  LAway := FLastMark;
+  FEcn.Revisit(False);
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
+  if ATestOver then
+  begin
+    CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.NotEct, 'the test is over');
+    CheckPhase(TQuicEcnPhase.Unknown, 'nothing acknowledged');
+  end;
+  for LI := 0 to TEcnValidator.TestingPackets - 1 do
+    FEcn.OnMarkedAcked(FLastMark - UInt64(LI));
+  FEcn.OnMarkedAcked(LAway - 1);
+  FEcn.OnMarkedAcked(LAway);
+  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True,
+    Counts(TEcnValidator.TestingPackets, 0, 0), True);
 end;
 
 procedure TTestQuicEcnValidator.MakeCapable;
@@ -491,6 +524,24 @@ begin
   FEcn.Revisit(True);
   CheckState(TQuicEcnState.Failed, 'a path that had failed stays so');
   CheckTrue(FEcn.Codepoint(3000, 100000) = TQuicEcn.NotEct, 'unmarked');
+end;
+
+procedure TTestQuicEcnValidator.TestAnUndecidedTestIsFollowedByAnother;
+begin
+  AckShortWithAnotherPathsMarks(True);
+  CheckPhase(TQuicEcnPhase.Retesting, 'no mark is left to decide on');
+  Mark(1, TQuicPacketSpace.ApplicationData, 3000);
+  Ack(TQuicPacketSpace.ApplicationData, True,
+    Counts(TEcnValidator.TestingPackets + 1, 0, 0), 1, FLastMark, True);
+  CheckState(TQuicEcnState.Capable, 'its own marks alone decide');
+end;
+
+procedure TTestQuicEcnValidator.TestAnUndecidedAcknowledgmentWhileTestingLeadsToAnotherTest;
+begin
+  AckShortWithAnotherPathsMarks(False);
+  CheckPhase(TQuicEcnPhase.Testing, 'the test goes on');
+  CheckTrue(FEcn.Codepoint(2000, 100000) = TQuicEcn.Ect0, 'it ends with no verdict');
+  CheckPhase(TQuicEcnPhase.Retesting, 'and another follows');
 end;
 
 procedure TTestQuicEcnValidator.TestTheTimeoutsOfAnotherPathDoNotSuspendANewTest;
@@ -986,6 +1037,31 @@ begin
   FPair.RunFor(1000000);
 end;
 
+procedure TTestQuicEcn.FailAMoveOfTheServer;
+var
+  LFrames: TArray<TQuicFrame>;
+  LId: UInt64;
+  LData: TBytes;
+  LSteps: Int32;
+begin
+  FPair.RunFor(500000);
+  FPair.Link.Block(TQuicSide.Client, True);
+  FPair.Link.Block(TQuicSide.Server, True);
+  SetLength(LFrames, 1);
+  LFrames[0] := TSupportQuicWire.Frame(TQuicFrameKind.Ping);
+  // a number above the client's, and near enough for the client's later ones to be read
+  FPair.InjectFrom(TQuicSide.Server, Victim, TSupportQuicWire.Forge(TQuicSide.Server,
+    TQuicPacketType.OneRtt, 100, LFrames, nil, 100));
+  // something of the server's in flight there, for its probe timeouts
+  StartDownload(2000, LId, LData);
+  LSteps := 0;
+  while (FPair.EventCount(TQuicSide.Server,
+    TQuicConnectionEventKind.PathValidationFailed) = 0) and (LSteps < 1000) and FPair.Step do
+    Inc(LSteps);
+  CheckEquals(1, FPair.EventCount(TQuicSide.Server,
+    TQuicConnectionEventKind.PathValidationFailed), 'the validation failed');
+end;
+
 procedure TTestQuicEcn.PrepareResumption(AMode: TSupportQuicEcnMode);
 begin
   FreeAndNil(FPair);
@@ -1326,27 +1402,55 @@ begin
 end;
 
 procedure TTestQuicEcn.TestAFailedMoveTestsThePathReturnedToAgain;
-var
-  LFrames: TArray<TQuicFrame>;
 begin
   Establish(TSupportQuicEcnMode.Pass, True);
   CheckTrue(Transfer(20000), 'a transfer');
   CheckEquals(1, Seen(TQuicSide.Server, 'capable'), 'capable first');
-  // a copy from another address moves the server, which tests again there; nobody answers,
-  // and the client, whose packet numbers the copy's would put out, says nothing more
-  FPair.RunFor(500000);
-  FPair.Link.Block(TQuicSide.Client, True);
-  FPair.Link.Block(TQuicSide.Server, True);
-  SetLength(LFrames, 1);
-  LFrames[0] := TSupportQuicWire.Frame(TQuicFrameKind.Ping);
-  FPair.InjectFrom(TQuicSide.Server, Victim, TSupportQuicWire.Forge(TQuicSide.Server,
-    TQuicPacketType.OneRtt, 5000, LFrames, nil, 100));
-  CheckEquals(1, Seen(TQuicSide.Server, 'testing'), 'testing at the new address');
-  FPair.RunFor(10000000);
-  CheckEquals(1, FPair.EventCount(TQuicSide.Server,
-    TQuicConnectionEventKind.PathValidationFailed), 'the validation failed');
-  // the path returned to is tested again (RFC 9000 13.4.2.2): nothing is taken over
-  CheckEquals(1, Seen(TQuicSide.Server, 'capable'), 'not capable without an acknowledgment');
+  FailAMoveOfTheServer;
+  CheckEquals('capable,testing', Trail(TQuicSide.Server), 'the path returned to is tested again');
+  FPair.Link.Block(TQuicSide.Client, False);
+  FPair.Link.Block(TQuicSide.Server, False);
+  CheckTrue(Transfer(20000), 'another transfer');
+  // the acknowledgments of it arrive
+  FPair.RunFor(1000000);
+  CheckEquals(2, Seen(TQuicSide.Server, 'capable'), 'and validates');
+end;
+
+procedure TTestQuicEcn.TestAFailedMoveLeavesAFailedPathFailed;
+begin
+  Establish(TSupportQuicEcnMode.Bleach, True);
+  CheckTrue(Transfer(20000), 'a transfer');
+  CheckEquals('failed', Trail(TQuicSide.Server), 'the path bleaches');
+  FailAMoveOfTheServer;
+  CheckEquals('failed,testing,failed', Trail(TQuicSide.Server), 'as it was left');
+end;
+
+procedure TTestQuicEcn.TestAReturnToAPathThatFailedLeavesItFailed;
+var
+  LOld, LNew: TQuicAddress;
+begin
+  Establish(TSupportQuicEcnMode.Bleach, True);
+  CheckTrue(Transfer(20000), 'a transfer');
+  CheckEquals('failed', Trail(TQuicSide.Server), 'the path bleaches');
+  // the other path keeps the codepoints
+  FPair.Link.EcnMode := TSupportQuicEcnMode.Pass;
+  LOld := FPair.ClientAddress;
+  LNew := LOld;
+  LNew.Octets[3] := LNew.Octets[3] + 7;
+  FPair.RebindClient(LNew);
+  FPair.Client.Ping;
+  CheckTrue(Transfer(20000), 'a transfer on the new address');
+  FPair.RunFor(1000000);
+  CheckEquals('failed,testing,capable', Trail(TQuicSide.Server), 'the new path');
+  FPair.RebindClient(LOld);
+  FPair.Client.Ping;
+  FPair.RunFor(1000000);
+  CheckEquals('failed,testing,capable,failed', Trail(TQuicSide.Server), 'the one left');
+  // and back, to the path that was capable
+  FPair.RebindClient(LNew);
+  FPair.Client.Ping;
+  FPair.RunFor(1000000);
+  CheckEquals(2, Seen(TQuicSide.Server, 'testing'), 'is tested, not failed');
 end;
 
 procedure TTestQuicEcn.TestACongestionSignalAboutThePathLeftIsNotOneOfTheNewPath;
