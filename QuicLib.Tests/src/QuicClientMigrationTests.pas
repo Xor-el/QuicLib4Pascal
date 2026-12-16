@@ -575,11 +575,12 @@ end;
 procedure TTestQuicClientMigration.TestSwitchToValidatedPathMovesData;
 var
   LFirst, LPath: TQuicPathId;
-  LFrom: Int32;
+  LFrom, LSince: Int32;
   LBefore: TBytes;
   LEvent: TQuicConnectionEvent;
   LInfo: TQuicPathInfo;
   LSetup: TSupportQuicSetup;
+  LFrame: TQuicFrame;
 begin
   // no probe for a larger size, which would take the server along by itself
   LSetup := TSupportQuicSetup.CreateMock;
@@ -607,9 +608,11 @@ begin
   LEvent := LastEvent(TQuicSide.Server, TQuicConnectionEventKind.PeerMigrated);
   CheckTrue(TConnectionPaths.SameAddress(LEvent.Remote, FSecond),
     'the server follows without data to send');
+  LSince := FPair.SentCount;
   CheckDataMoves('after the move');
   CheckFalse(SameBytes(LBefore, DcidFrom(FSecond, LFrom)), 'another connection ID');
-  CheckEquals(0, System.Length(SentFrom(FFirst, FPair.SentCount)), 'nothing more');
+  CheckFalse(TSupportQuicWire.TryFind(SentFrom(FFirst, LSince), TQuicPacketType.OneRtt,
+    TQuicFrameKind.Stream, LFrame), 'no data from the address left');
   FPair.RunFor(10000000);
   CheckFalse(Paths.TryGetInfo(LFirst, LInfo), 'the path left is given up in the end');
   CheckEquals(1, Paths.Count, 'one path');
@@ -954,13 +957,15 @@ procedure TTestQuicClientMigration.TestRefusedOnServer;
 var
   LPaths: IQuicPaths;
   LId: TQuicPathId;
+  LNone: TQuicAddress;
 begin
+  LNone := Default(TQuicAddress);
   Establish;
   LPaths := FPair.Server.Paths;
   CheckResult(TQuicPathRequestResult.NotClient,
     LPaths.Probe(FPair.Clock.Now, FSecond, LId), 'no probe');
   CheckResult(TQuicPathRequestResult.NotClient,
-    LPaths.Probe(FPair.Clock.Now, Default(TQuicAddress), LId),
+    LPaths.Probe(FPair.Clock.Now, LNone, LId),
     'whatever address it is asked for');
   CheckResult(TQuicPathRequestResult.NotClient,
     LPaths.Switch(FPair.Clock.Now, LPaths.Current), 'no switch');

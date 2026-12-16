@@ -86,6 +86,7 @@ type
     function GetLargestAcked(ASpace: TQuicPacketSpace): UInt64;
     function GetHasLargestAcked(ASpace: TQuicPacketSpace): Boolean;
     function GetBytesInFlight: Int64;
+    function GetHeldPackets: Int32;
   public
     /// <summary>ARandom picks the application data packet numbers to skip; a nil source or an
     /// AInitialRtt of 0 raises EQuicArgumentException.</summary>
@@ -103,9 +104,14 @@ type
     /// acknowledged or lost, to persistent congestion or to a sample. With AResetRtt the
     /// estimate starts again from AInitialRtt, which must not be 0, keeping the peer's
     /// max_ack_delay, and the backoff of the probe timeout starts again from 0. AGeneration
-    /// must be above the last.</summary>
-    procedure BeginPathGeneration(AGeneration: UInt32; AInitialRtt: TQuicDuration;
-      AResetRtt: Boolean);
+    /// must be above the last. True when an ack-eliciting packet left flight: it has no probe
+    /// timeout any more, so only a later acknowledgment can find it lost.</summary>
+    function BeginPathGeneration(AGeneration: UInt32; AInitialRtt: TQuicDuration;
+      AResetRtt: Boolean): Boolean;
+    /// <summary>Gives up the oldest packets of a space that left flight beyond
+    /// TSentPackets.MaxReleased; they are read with Removed, and are no loss to congestion
+    /// control. The caller repeats what they carried.</summary>
+    procedure ShedReleased(ASpace: TQuicPacketSpace);
 
     /// <summary>Takes the packet just sent, numbered NextPacketNumber of ASpace.</summary>
     procedure OnPacketSent(ASpace: TQuicPacketSpace; const APacket: TSentPacket);
@@ -159,6 +165,8 @@ type
     property LargestAcked[ASpace: TQuicPacketSpace]: UInt64 read GetLargestAcked;
     property HasLargestAcked[ASpace: TQuicPacketSpace]: Boolean read GetHasLargestAcked;
     property BytesInFlight: Int64 read GetBytesInFlight;
+    /// <summary>The unresolved packets remembered, over all spaces.</summary>
+    property HeldPackets: Int32 read GetHeldPackets;
     /// <summary>The generation of the path packets are sent on now; 0 at first. A caller stamps
     /// it on the packets it hands to OnPacketSent.</summary>
     property PathGeneration: UInt32 read FGeneration;
@@ -254,18 +262,28 @@ begin
     Inc(Result, FSent[LSpace].BytesInFlight);
 end;
 
+function TLossDetector.GetHeldPackets: Int32;
+var
+  LSpace: TQuicPacketSpace;
+begin
+  Result := 0;
+  for LSpace := Low(TQuicPacketSpace) to High(TQuicPacketSpace) do
+    Inc(Result, FSent[LSpace].LiveCount);
+end;
+
 procedure TLossDetector.ConfirmHandshake;
 begin
   FHandshakeConfirmed := True;
 end;
 
-procedure TLossDetector.BeginPathGeneration(AGeneration: UInt32; AInitialRtt: TQuicDuration;
-  AResetRtt: Boolean);
+function TLossDetector.BeginPathGeneration(AGeneration: UInt32; AInitialRtt: TQuicDuration;
+  AResetRtt: Boolean): Boolean;
 var
   LSpace: TQuicPacketSpace;
   LSent: TSentPackets;
   LI: Int32;
   LRtt: TRttEstimator;
+  LPacket: TSentPacket;
 begin
   if AGeneration <= FGeneration then
     raise EQuicArgumentException.CreateRes(@SGenerationNotAhead);
@@ -277,12 +295,17 @@ begin
     LRtt.MaxAckDelay := FRtt.MaxAckDelay;
   end;
   FGeneration := AGeneration;
+  Result := False;
   for LSpace := Low(TQuicPacketSpace) to High(TQuicPacketSpace) do
   begin
     LSent := FSent[LSpace];
     for LI := 0 to LSent.SlotCount - 1 do
       if LSent.IsLive(LI) and (LSent.PacketAt(LI).PathGeneration < AGeneration) then
+      begin
+        LPacket := LSent.PacketAt(LI);
+        Result := Result or (LPacket.InFlight and LPacket.AckEliciting);
         LSent.ReleaseFlight(LI);
+      end;
   end;
   if LRtt <> nil then
   begin
@@ -291,6 +314,16 @@ begin
     // the probe timeouts in a row were of the path left
     FPtoCount := 0;
   end;
+end;
+
+procedure TLossDetector.ShedReleased(ASpace: TQuicPacketSpace);
+var
+  LPacket: TSentPacket;
+begin
+  ResetResolved;
+  while FSent[ASpace].TryShedReleased(LPacket) do
+    Append(FRemoved, FRemovedCount, LPacket);
+  FSent[ASpace].Compact;
 end;
 
 procedure TLossDetector.PushIndex(AIndex: Int32);

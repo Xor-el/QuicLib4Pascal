@@ -61,6 +61,7 @@ type
     procedure TestALowerMaxStreamsIsIgnored;
     procedure TestARaisedLimitIsTold;
     procedure TestClosedStreamsMakeRoom;
+    procedure TestAPeerShortOfStreamsIsGivenThoseThatClosed;
     procedure TestAClosedStreamTheHostHasNotTakenKeepsItsCredit;
     procedure TestAStreamClosedAfterTheHostTookItReturnsItsCredit;
     procedure TestOpeningAHigherStreamOpensTheLower;
@@ -234,6 +235,34 @@ begin
   for LI := 0 to 19 do
     RunStream(TQuicStreamDirection.Bidirectional);
   CheckTrue(Client.TryOpen(TQuicStreamDirection.Bidirectional, LId), 'both directions');
+end;
+
+procedure TTestQuicStreamLimits.TestAPeerShortOfStreamsIsGivenThoseThatClosed;
+var
+  LId, LAccepted: UInt64;
+  LIds: array[0..99] of UInt64;
+  LI: Int32;
+  LFinished: Boolean;
+begin
+  Start(100, 100);
+  for LI := 0 to 99 do
+    CheckTrue(Client.TryOpen(TQuicStreamDirection.Unidirectional, LIds[LI]), 'opened');
+  // fewer close than are worth a new limit while the peer has plenty left
+  for LI := 0 to 10 do
+    Client.Finish(LIds[LI]);
+  FStreams.Exchange;
+  for LI := 0 to 10 do
+  begin
+    CheckTrue(Server.TryAccept(TQuicStreamDirection.Unidirectional, LAccepted), 'taken');
+    FStreams.ReadAll(TQuicSide.Server, LAccepted, LFinished);
+  end;
+  FStreams.Exchange;
+  CheckFalse(Client.TryOpen(TQuicStreamDirection.Unidirectional, LId), 'no new limit yet');
+  // the peer uses the last of its streams: it is given those that closed
+  CheckEquals(1, Client.Write(LIds[99], RepeatByte(1, 1), 0, 1), 'written');
+  FStreams.Exchange;
+  FStreams.Events(TQuicSide.Client);
+  CheckTrue(Client.TryOpen(TQuicStreamDirection.Unidirectional, LId), 'room for another');
 end;
 
 // the peer opens and resets streams, a core event loop drains them, and the host takes none

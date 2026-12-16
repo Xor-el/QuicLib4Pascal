@@ -499,6 +499,12 @@ type
     procedure ArmPathTimer(ANow: TQuicInstant);
     function InitialPto: TQuicDuration;
     procedure BeginPathGeneration(ANow: TQuicInstant; AResetRtt: Boolean);
+    procedure RepeatFrames(AState: TPacketSpaceState; AHandle: UInt64);
+    // whether a datagram of the path still takes an Initial packet with the token held
+    function FitsAnInitial: Boolean;
+    procedure EndForOversizeToken(ANow: TQuicInstant);
+    function GetHeldSentPackets: Int32;
+    function GetSentFrameRoom: Int32;
     function OffPathOwed(ANow: TQuicInstant): Boolean; inline;
     function BuildPathDatagram(ANow: TQuicInstant; const ABuffer: TBytes; AOffset: Int32;
       out ASize: Int32; out ALocal, ARemote: TQuicAddress): Boolean;
@@ -643,7 +649,7 @@ type
     function NextGreaseBit: Boolean;
     procedure PreparePacketParameters(ASpace: TQuicPacketSpace; APath: TQuicPath);
     procedure WriteFrames(ANow: TQuicInstant; ASpace: TQuicPacketSpace; ASendData, ASendAck,
-      AProbe, AResponse, AChallenge: Boolean; var APending: TPendingPacket);
+      AProbe, AResponse, AChallenge, AWindowOpen: Boolean; var APending: TPendingPacket);
     procedure AckFields(ANow: TQuicInstant; ASpace: TQuicPacketSpace; out ADelay: UInt64;
       out ACounts: TQuicEcnCounts; out AHasCounts: Boolean);
     // the bytes the data frames leave free for an ACK frame written after them; 0 where the
@@ -758,6 +764,10 @@ type
     /// <summary>The received packets that failed authentication, across every key (RFC 9001
     /// 6.6).</summary>
     property ForgedPackets: UInt64 read FForgedPackets;
+    /// <summary>The sent packets still remembered, over every space.</summary>
+    property HeldSentPackets: Int32 read GetHeldSentPackets;
+    /// <summary>The room the records of sent frames take, over every space.</summary>
+    property SentFrameRoom: Int32 read GetSentFrameRoom;
   end;
 
 implementation
@@ -771,6 +781,7 @@ resourcestring
   SBadSpan = 'the datagram span is out of range';
   SSmallBuffer = 'the buffer must take %d bytes and at least one datagram';
   SBadErrorCode = 'an error code is at most 2^62-1';
+  SOversizeRetryToken = 'the Retry token leaves no room for an Initial packet';
   SServerKeepsNoResumption = 'only a client keeps resumption data';
   SNotParked = 'no peer certificate verdict is awaited';
   SNeverParked = 'the connection never parked for a peer certificate verdict';
@@ -2881,8 +2892,7 @@ procedure TQuicConnection.ApplyRemoved(ANow: TQuicInstant; ASpace: TQuicPacketSp
 var
   LState: TPacketSpaceState;
   LPacket: TSentPacket;
-  LFrames: TSentFrames;
-  LI, LJ: Int32;
+  LI: Int32;
 begin
   LState := FSpaces[ASpace];
   if LState = nil then
@@ -2893,26 +2903,48 @@ begin
     // the mark says which validation the packet belongs to
     if LPacket.EcnMark > 0 then
       FEcn.OnMarkedLost(LPacket.EcnMark);
-    if LState.Sent.TryGet(LPacket.FramesHandle, LFrames) then
-    begin
-      if LFrames.CryptoLength > 0 then
-        LState.Crypto.Requeue(LFrames.CryptoOffset, LFrames.CryptoLength);
-      FHandshakeDonePending := FHandshakeDonePending or LFrames.HandshakeDone;
-      FPingPending := FPingPending or LFrames.Ping;
-      for LJ := 0 to LFrames.StreamCount - 1 do
-        FStreams.OnLost(LFrames.Stream(LJ));
-      for LJ := 0 to LFrames.NewConnectionIdCount - 1 do
-        FIds.OnIssueLost(LFrames.NewConnectionId(LJ));
-      for LJ := 0 to LFrames.RetiredConnectionIdCount - 1 do
-        FIds.OnRetirementLost(LFrames.RetiredConnectionId(LJ));
-      FNewTokensPending := FNewTokensPending or LFrames.NewTokens;
-      LState.Sent.Release(LPacket.FramesHandle);
-    end;
+    RepeatFrames(LState, LPacket.FramesHandle);
     if FSink <> nil then
       TraceLost(ANow, ASpace, LPacket);
   end;
   if FSink <> nil then
     TraceEcn(ANow);
+end;
+
+function TQuicConnection.GetHeldSentPackets: Int32;
+begin
+  Result := FLoss.HeldPackets;
+end;
+
+function TQuicConnection.GetSentFrameRoom: Int32;
+var
+  LSpace: TQuicPacketSpace;
+begin
+  Result := 0;
+  for LSpace := Low(TQuicPacketSpace) to High(TQuicPacketSpace) do
+    if FSpaces[LSpace] <> nil then
+      Inc(Result, FSpaces[LSpace].Sent.Capacity);
+end;
+
+procedure TQuicConnection.RepeatFrames(AState: TPacketSpaceState; AHandle: UInt64);
+var
+  LFrames: TSentFrames;
+  LI: Int32;
+begin
+  if not AState.Sent.TryGet(AHandle, LFrames) then
+    Exit;
+  if LFrames.CryptoLength > 0 then
+    AState.Crypto.Requeue(LFrames.CryptoOffset, LFrames.CryptoLength);
+  FHandshakeDonePending := FHandshakeDonePending or LFrames.HandshakeDone;
+  FPingPending := FPingPending or LFrames.Ping;
+  for LI := 0 to LFrames.StreamCount - 1 do
+    FStreams.OnLost(LFrames.Stream(LI));
+  for LI := 0 to LFrames.NewConnectionIdCount - 1 do
+    FIds.OnIssueLost(LFrames.NewConnectionId(LI));
+  for LI := 0 to LFrames.RetiredConnectionIdCount - 1 do
+    FIds.OnRetirementLost(LFrames.RetiredConnectionId(LI));
+  FNewTokensPending := FNewTokensPending or LFrames.NewTokens;
+  AState.Sent.Release(AHandle);
 end;
 
 procedure TQuicConnection.HandleCrypto(ANow: TQuicInstant; const AData: TBytes;
@@ -3010,11 +3042,38 @@ begin
   LState.Sent.Clear;
   LState.Crypto.Rewind;
   LState.Probes := 0;
-  LFactory := FTransport.Congestion;
-  FController := LFactory.CreateController(FPaths.Current.Mtu.Current);
   if FSink <> nil then
     TraceReceived(ANow, TQuicPacketSpace.Initial, 0, AData, AHeader, AHeader.PacketLength, 0);
+  if not FitsAnInitial then
+  begin
+    EndForOversizeToken(ANow);
+    Exit;
+  end;
+  LFactory := FTransport.Congestion;
+  FController := LFactory.CreateController(FPaths.Current.Mtu.Current);
   UpdateLossTimer(ANow);
+end;
+
+function TQuicConnection.FitsAnInitial: Boolean;
+begin
+  PreparePacketParameters(TQuicPacketSpace.Initial, FPaths.Current);
+  // the number grows longer while nothing is acknowledged (RFC 9000 17.1)
+  FPacketParameters.PacketNumberLength := TPacketNumber.MaxEncodedLength;
+  Result := TPacketizer.SmallestSize(FPacketParameters) <= FPaths.Current.Mtu.Current;
+end;
+
+procedure TQuicConnection.EndForOversizeToken(ANow: TQuicInstant);
+var
+  LError: TQuicConnectionError;
+begin
+  // every Initial packet now carries the token (RFC 9000 17.2.5.3): with no room for one the
+  // attempt cannot go on, and nothing can be said to the server
+  LError := Default(TQuicConnectionError);
+  LError.Kind := TQuicConnectionErrorKind.TransportLocal;
+  LError.Code := TQuicTransportErrorCodes.ProtocolViolation;
+  LError.Reason := TEncoding.UTF8.GetBytes(UnicodeString(SOversizeRetryToken));
+  FError := LError;
+  EnterDrained(ANow);
 end;
 
 procedure TQuicConnection.HandleVersionNegotiation(ANow: TQuicInstant; const AData: TBytes;
@@ -4348,8 +4407,8 @@ begin
       (FHandshakeDonePending or FPingPending or FStreams.HasPending or
       FIds.HasPending or (FNewTokensPending <> 0) or (FDatagramsOut.Count > 0)));
     LProbe[LSpace] := LState.Probes > 0;
-    // a response goes at once, held by neither the window nor the pacer, and by nothing but
-    // the allowance of its path (RFC 9000 8.2.2)
+    // a response is never paced, and waits only for room in the window, as computed below, and
+    // for the allowance of its path (RFC 9000 8.2.2)
     LResponse[LSpace] := (LSpace = TQuicPacketSpace.ApplicationData) and
       FPaths.Current.HasResponse;
     // a challenge of the path in validation is no more held than a probe (RFC 9000 9.4)
@@ -4378,6 +4437,10 @@ begin
   // (RFC 9002 7.5, 7.7)
   LWindow := FController.CongestionWindow;
   LCwndBlocked := FLoss.BytesInFlight + LMaxSize > LWindow;
+  // a response is in flight as any packet is, and only a probe may exceed the window (RFC 9002
+  // 7)
+  LResponse[TQuicPacketSpace.ApplicationData] := LResponse[TQuicPacketSpace.ApplicationData] and
+    ((not LCwndBlocked) or LProbe[TQuicPacketSpace.ApplicationData]);
   LPaced := False;
   FTimers.Disarm(TQuicTimer.Pacing);
   if LAnyData and not LCwndBlocked then
@@ -4455,7 +4518,7 @@ begin
     BeginPending(LSpace, LPending);
     LPending.ZeroRtt := FPacketParameters.PacketType = TQuicPacketType.ZeroRtt;
     WriteFrames(ANow, LSpace, LSendData[LSpace], LSendAck[LSpace], LProbe[LSpace],
-      LResponse[LSpace], LChallenge[LSpace], LPending);
+      LResponse[LSpace], LChallenge[LSpace], not LCwndBlocked, LPending);
     LAckEliciting := LAckEliciting or LPending.AckEliciting;
     // the challenge may ride in any packet of the datagram
     if LPending.HasChallenge then
@@ -4903,10 +4966,23 @@ begin
 end;
 
 procedure TQuicConnection.BeginPathGeneration(ANow: TQuicInstant; AResetRtt: Boolean);
+var
+  LSpace: TQuicPacketSpace;
+  LI: Int32;
 begin
   // what was in flight on the path left no longer counts, and the packets of the new path start
-  // from an empty window (RFC 9000 9.4)
-  FLoss.BeginPathGeneration(FLoss.PathGeneration + 1, FInitialRtt, AResetRtt);
+  // from an empty window (RFC 9000 9.4). It has no probe timeout there, so an ack-eliciting
+  // packet of the new path, which has one, is what gets it found lost (RFC 9002 6.2)
+  if FLoss.BeginPathGeneration(FLoss.PathGeneration + 1, FInitialRtt, AResetRtt) then
+    FPingPending := True;
+  // a peer that keeps changing paths cannot make the connection remember without bound
+  for LSpace := Low(TQuicPacketSpace) to High(TQuicPacketSpace) do
+    if FSpaces[LSpace] <> nil then
+    begin
+      FLoss.ShedReleased(LSpace);
+      for LI := 0 to FLoss.RemovedCount - 1 do
+        RepeatFrames(FSpaces[LSpace], FLoss.Removed(LI).FramesHandle);
+    end;
   FRate.OnFlightReleased(FLoss.BytesInFlight);
   FPacer.OnFlightReduced;
   UpdateLossTimer(ANow);
@@ -5630,7 +5706,7 @@ begin
 end;
 
 procedure TQuicConnection.WriteFrames(ANow: TQuicInstant; ASpace: TQuicPacketSpace; ASendData,
-  ASendAck, AProbe, AResponse, AChallenge: Boolean; var APending: TPendingPacket);
+  ASendAck, AProbe, AResponse, AChallenge, AWindowOpen: Boolean; var APending: TPendingPacket);
 var
   LState: TPacketSpaceState;
   LFrame: TQuicFrame;
@@ -5743,10 +5819,10 @@ begin
   end;
 
   // a probe elicits an acknowledgment, and so does one of many ACK-only packets in a round trip
-  // (RFC 9000 13.2.4)
+  // (RFC 9000 13.2.4), when the window has room for it
   if (ASendData and LApplication and FPingPending) or
-    ((not APending.AckEliciting) and (AProbe or (LApplication and APending.HasAck and
-    FHandshakeComplete and (FAckOnlyRun >= AckOnlyRunLimit) and
+    ((not APending.AckEliciting) and (AProbe or (AWindowOpen and LApplication and
+    APending.HasAck and FHandshakeComplete and (FAckOnlyRun >= AckOnlyRunLimit) and
     (TQuicTimeMath.Since(ANow, FLastAckElicitingSentAt) >= FLoss.Rtt.Smoothed)))) then
   begin
     LFrame := Default(TQuicFrame);

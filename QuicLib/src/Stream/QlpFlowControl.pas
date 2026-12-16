@@ -24,6 +24,8 @@ type
   /// Pass by var.
   /// </summary>
   TFlowControl = record
+  strict private
+    function UpdateStep: UInt64;
   public
     // receiving: the peer may send up to Advertised, has sent Received, and Consumed of it is
     // given up by the application
@@ -37,7 +39,10 @@ type
     function NextLimit: UInt64;
     /// <summary>Whether enough was consumed since the last limit to be worth a new
     /// one.</summary>
-    function WantsUpdate: Boolean;
+    function WantsUpdate: Boolean; overload;
+    /// <summary>The same, or True when a new limit would help a peer that has used AUsed of the
+    /// one advertised and has less than a step of it left.</summary>
+    function WantsUpdate(AUsed: UInt64): Boolean; overload;
     /// <summary>The bytes that may still be sent.</summary>
     function Available: UInt64;
     /// <summary>Takes a limit from the peer; one that does not raise it has no effect.</summary>
@@ -70,15 +75,24 @@ begin
     Result := TQuicVarInt.MaxValue;
 end;
 
+function TFlowControl.UpdateStep: UInt64;
+begin
+  Result := Window div 8;
+  if Result = 0 then
+    Result := 1;
+end;
+
 function TFlowControl.WantsUpdate: Boolean;
 var
-  LNext, LStep: UInt64;
+  LNext: UInt64;
 begin
   LNext := NextLimit;
-  LStep := Window div 8;
-  if LStep = 0 then
-    LStep := 1;
-  Result := (LNext > Advertised) and (LNext - Advertised >= LStep);
+  Result := (LNext > Advertised) and (LNext - Advertised >= UpdateStep);
+end;
+
+function TFlowControl.WantsUpdate(AUsed: UInt64): Boolean;
+begin
+  Result := WantsUpdate or ((NextLimit > Advertised) and (Advertised - AUsed < UpdateStep));
 end;
 
 function TFlowControl.Available: UInt64;

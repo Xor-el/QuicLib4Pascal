@@ -53,6 +53,8 @@ type
     procedure TestAClosedByTimeoutIsSilent;
     procedure TestTrafficRestartsTheTimer;
     procedure TestKeepAliveOutlastsTheTimeout;
+    procedure TestRepeatedSendsToADeadPeerDoNotHoldTheConnection;
+    procedure TestKeepAliveDoesNotHoldADeadPeersConnection;
     procedure TestRealIdleTimeout;
     procedure TestTheFloorIsExactlyThreeProbeTimeouts;
     procedure TestTheProbeTimeoutFollowsTheInitialRtt;
@@ -197,6 +199,37 @@ begin
   FPair.RunFor(60000000);
   CheckTrue(FPair.Client.State = TQuicConnectionState.Established, 'the client is open');
   CheckTrue(FPair.Server.State = TQuicConnectionState.Established, 'and the server');
+end;
+
+procedure TTestQuicIdleTimeout.TestRepeatedSendsToADeadPeerDoNotHoldTheConnection;
+var
+  LI: Int32;
+  LStart, LClosed: TQuicInstant;
+begin
+  NewPair(5000, 5000, 0);
+  FPair.Link.Block(TQuicSide.Client, True);
+  FPair.Link.Block(TQuicSide.Server, True);
+  LStart := FPair.Clock.Now;
+  // only the first ack-eliciting packet since one was received restarts the timer (RFC 9000
+  // 10.1)
+  for LI := 1 to 10 do
+  begin
+    FPair.Client.Ping;
+    FPair.RunFor(1000000);
+  end;
+  CheckTrue(FPair.Client.State = TQuicConnectionState.Drained, 'drained');
+  LClosed := FPair.Recorder(TQuicSide.Client).Event(TQuicTraceEventKind.ConnectionClosed, 0).Time;
+  CheckSilenceLasted(LClosed - LStart, 5000);
+end;
+
+procedure TTestQuicIdleTimeout.TestKeepAliveDoesNotHoldADeadPeersConnection;
+begin
+  NewPair(5000, 5000, 2000);
+  FPair.Link.Block(TQuicSide.Client, True);
+  FPair.Link.Block(TQuicSide.Server, True);
+  // the timeout runs from the first keep-alive that goes unanswered, at most 2 s from here
+  FPair.RunFor(7500000);
+  CheckTrue(FPair.Client.State = TQuicConnectionState.Drained, 'drained');
 end;
 
 procedure TTestQuicIdleTimeout.TestRealIdleTimeout;

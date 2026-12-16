@@ -95,6 +95,7 @@ type
     function Materialize(AId: UInt64): TStreamEntry;
     procedure RememberEnd(AId: UInt64);
     procedure ReturnCredit(ADirection: TQuicStreamDirection);
+    procedure CheckStreamCredit(ADirection: TQuicStreamDirection);
     procedure TryRelease(AEntry: TStreamEntry);
     procedure Unblock(AEntry: TStreamEntry);
     procedure SetShortWrite(AEntry: TStreamEntry; AValue: Boolean);
@@ -413,6 +414,8 @@ begin
     // the lower streams of the type open with it (RFC 9000 3.2); an index is below 2^60
     FUntouched[LDirection].Add(Int64(FNextRemote[LDirection]), Int64(LIndex));
     FNextRemote[LDirection] := LIndex + 1;
+    // the streams the peer opens may leave it short of the ones it has closed
+    CheckStreamCredit(LDirection);
     FOpened[LDirection] := True;
   end
   else if FUntouched[LDirection].Contains(Int64(LIndex)) then
@@ -455,7 +458,12 @@ end;
 procedure TStreamManager.ReturnCredit(ADirection: TQuicStreamDirection);
 begin
   Inc(FAcceptCredit[ADirection].Consumed);
-  if FAcceptCredit[ADirection].WantsUpdate then
+  CheckStreamCredit(ADirection);
+end;
+
+procedure TStreamManager.CheckStreamCredit(ADirection: TQuicStreamDirection);
+begin
+  if FAcceptCredit[ADirection].WantsUpdate(FNextRemote[ADirection]) then
     FMaxStreamsPending[ADirection] := True;
 end;
 
@@ -896,7 +904,11 @@ begin
   end;
   if FDataBlockedPending and
     ((FFlow.Available > 0) or (FFlow.BlockedAt <> FFlow.Limit)) then
+  begin
     FDataBlockedPending := False;
+    // credit a reset gave back took the block away untold: the next one at this limit is told
+    FFlow.HasBlockedAt := False;
+  end;
   if FDataBlockedPending then
   begin
     AFrame.Kind := TQuicFrameKind.DataBlocked;

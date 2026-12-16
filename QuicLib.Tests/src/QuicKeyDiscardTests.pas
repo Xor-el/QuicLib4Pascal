@@ -120,14 +120,18 @@ end;
 procedure TTestQuicKeyDiscard.TestBothDiscardHandshakeKeysAtConfirmation;
 var
   LPair: TSupportQuicPair;
+  LReceived: Int32;
 begin
   LPair := Completed;
   try
     DiscardedAt(LPair, TQuicSide.Client, TQuicPacketSpace.Handshake);
     DiscardedAt(LPair, TQuicSide.Server, TQuicPacketSpace.Handshake);
     // the client waits for HANDSHAKE_DONE
-    CheckTrue(LPair.Recorder(TQuicSide.Client).Position(TQuicTraceEventKind.PacketReceived,
-      TQuicPacketSpace.ApplicationData, 0) >= 0, 'a 1-RTT packet arrived');
+    LReceived := LPair.Recorder(TQuicSide.Client).Position(TQuicTraceEventKind.PacketReceived,
+      TQuicPacketSpace.ApplicationData, 0);
+    CheckTrue(LReceived >= 0, 'a 1-RTT packet arrived');
+    CheckTrue(DiscardedAt(LPair, TQuicSide.Client, TQuicPacketSpace.Handshake) > LReceived,
+      'not before it arrived');
     CheckTrue(DiscardedAt(LPair, TQuicSide.Client, TQuicPacketSpace.Handshake) >
       LPair.Recorder(TQuicSide.Client).Position(TQuicTraceEventKind.PacketSent,
       TQuicPacketSpace.Handshake, 0), 'not before the client sent its Finished');

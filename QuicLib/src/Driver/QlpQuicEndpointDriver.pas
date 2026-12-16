@@ -107,6 +107,14 @@ type
     Event: TQuicConnectionEvent;
   end;
 
+  // a FIFO of events with their connections
+  TEventQueue = record
+    Items: TArray<TEventEntry>;
+    Head, Count: Int32;
+    procedure Add(const AEntry: TEventEntry);
+    function TryTake(out AEntry: TEventEntry): Boolean;
+  end;
+
   // everything a driver holds. The driver owns it and its server role, which live exactly as long
   // as the driver: the role works on this state, and a reference to the role is a reference to
   // the driver
@@ -122,8 +130,7 @@ type
     HeapCount: Int32;
     ToSend, WithEvents: THandleQueue;
     // the events of connections already gone
-    Backlog: TArray<TEventEntry>;
-    BacklogCount: Int32;
+    Backlog: TEventQueue;
     Responses: array[0..MaxQueuedResponses - 1] of TResponse;
     ResponseHead, ResponseCount: Int32;
     ResponseBuffer: TBytes;
@@ -200,7 +207,6 @@ type
 
 resourcestring
   SNilArgument = 'a nil argument';
-  SBadSpan = 'the datagram span is out of range';
   SSmallBuffer = 'the buffer must take %d bytes';
 
 const
@@ -311,6 +317,38 @@ begin
     Exit;
   AIncoming := Items[Head];
   Items[Head] := nil;
+  Head := (Head + 1) mod System.Length(Items);
+  Dec(Count);
+end;
+
+{ TEventQueue }
+
+procedure TEventQueue.Add(const AEntry: TEventEntry);
+var
+  LNew: TArray<TEventEntry>;
+  LI: Int32;
+begin
+  if Count = System.Length(Items) then
+  begin
+    LNew := nil;
+    SetLength(LNew, 2 * Count + 4);
+    for LI := 0 to Count - 1 do
+      LNew[LI] := Items[(Head + LI) mod Count];
+    Items := LNew;
+    Head := 0;
+  end;
+  Items[(Head + Count) mod System.Length(Items)] := AEntry;
+  Inc(Count);
+end;
+
+function TEventQueue.TryTake(out AEntry: TEventEntry): Boolean;
+begin
+  AEntry := Default(TEventEntry);
+  Result := Count > 0;
+  if not Result then
+    Exit;
+  AEntry := Items[Head];
+  Items[Head] := Default(TEventEntry);
   Head := (Head + 1) mod System.Length(Items);
   Dec(Count);
 end;
@@ -498,10 +536,7 @@ begin
   LEntry.Handle := AHandle;
   while LConnection.TryNextEvent(LEntry.Event) do
   begin
-    if BacklogCount = System.Length(Backlog) then
-      SetLength(Backlog, 2 * BacklogCount + 4);
-    Backlog[BacklogCount] := LEntry;
-    Inc(BacklogCount);
+    Backlog.Add(LEntry);
     Inc(Slots[Int32(AHandle)].Unread);
   end;
   if Supports(LConnection, IQuicDriverAttach, LAttach) then
@@ -723,19 +758,15 @@ function TQuicEndpointDriverImpl.TryNextConnectionEvent(out AHandle: TQuicConnec
   out AEvent: TQuicConnectionEvent): Boolean;
 var
   LConnection: IQuicConnectionIo;
-  LI: Int32;
+  LEntry: TEventEntry;
 begin
   AHandle := 0;
   AEvent := Default(TQuicConnectionEvent);
   FState.UpdateDirty;
-  if FState.BacklogCount > 0 then
+  if FState.Backlog.TryTake(LEntry) then
   begin
-    AHandle := FState.Backlog[0].Handle;
-    AEvent := FState.Backlog[0].Event;
-    for LI := 1 to FState.BacklogCount - 1 do
-      FState.Backlog[LI - 1] := FState.Backlog[LI];
-    Dec(FState.BacklogCount);
-    FState.Backlog[FState.BacklogCount] := Default(TEventEntry);
+    AHandle := LEntry.Handle;
+    AEvent := LEntry.Event;
     Dec(FState.Slots[Int32(AHandle)].Unread);
     if FState.Slots[Int32(AHandle)].Unread = 0 then
       FState.ForwardDrained(AHandle, FState.Slots[Int32(AHandle)].Drained);

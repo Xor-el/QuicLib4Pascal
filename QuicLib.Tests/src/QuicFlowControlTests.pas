@@ -71,6 +71,7 @@ type
     procedure TestWritesStopAtTheConnectionLimit;
     procedure TestStreamDataBlockedGoesOncePerLimit;
     procedure TestDataBlockedGoesOncePerLimit;
+    procedure TestABlockUntoldWhenAResetGaveCreditBackIsToldAgain;
     procedure TestALostBlockedFrameGoesAgainOnlyWhileBlocked;
     procedure TestNothingIsGrantedUntilTheApplicationReads;
     procedure TestReadingGrantsCreditAndUnblocks;
@@ -290,6 +291,25 @@ begin
     'the streams have credit');
   Write(LSecond, 1);
   CheckFalse(Client.HasPending, 'once for this limit');
+end;
+
+procedure TTestQuicStreamFlowControl.TestABlockUntoldWhenAResetGaveCreditBackIsToldAgain;
+var
+  LFirst, LSecond: UInt64;
+  LFrames: TArray<TSupportQuicStreamFrame>;
+begin
+  Start(500, 1000);
+  LFirst := Open;
+  LSecond := Open;
+  Write(LFirst, 800);
+  // nothing was sent, so the reset gives all the credit back
+  Client.Reset(LFirst, 1);
+  CheckEquals(0, TSupportQuicStreams.CountKind(FStreams.Take(TQuicSide.Client),
+    TQuicFrameKind.DataBlocked), 'no longer blocked');
+  Write(LSecond, 800);
+  LFrames := FStreams.Take(TQuicSide.Client);
+  CheckEquals(1, TSupportQuicStreams.CountKind(LFrames, TQuicFrameKind.DataBlocked),
+    'blocked at the same limit, and told');
 end;
 
 procedure TTestQuicStreamFlowControl.TestALostBlockedFrameGoesAgainOnlyWhileBlocked;

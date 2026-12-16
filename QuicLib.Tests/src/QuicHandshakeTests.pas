@@ -32,6 +32,7 @@ uses
   QlpQuicPacketHeader,
   QlpCoalescedDatagram,
   QlpQuicRetryPacket,
+  QlpQuicTransportErrorCodes,
   QlpRetryIntegrity,
   QlpQuicFrame,
   QlpQuicTransportParameters,
@@ -112,6 +113,8 @@ type
     procedure TestNoUpgradeWhenTheClientOffersOneVersion;
     procedure TestRetryRestartsTheInitialSpace;
     procedure TestARetryIsTakenOnlyOnce;
+    procedure TestTheLargestRetryTokenAnInitialTakesIsSent;
+    procedure TestARetryTokenThatLeavesNoRoomEndsTheAttempt;
     procedure TestARetryWithAWrongTagIsDropped;
     procedure TestARetryNamingTheOriginalIdAsItsSourceIsDropped;
     procedure TestARetryAfterAServerInitialIsDropped;
@@ -837,8 +840,8 @@ var
   LWriter: TQuicWriter;
 begin
   LBuffer := nil;
-  SetLength(LBuffer, 200);
-  LWriter := TQuicWriter.Create(LBuffer, 0, 200);
+  SetLength(LBuffer, 200 + System.Length(AToken));
+  LWriter := TQuicWriter.Create(LBuffer, 0, System.Length(LBuffer));
   CheckTrue(TQuicRetryPacket.TryWriteWithoutTag(LWriter, TQuicVersions.V1, 0, ADcid, AScid,
     AToken), 'written');
   Result := System.Copy(LBuffer, 0, LWriter.Position);
@@ -914,6 +917,55 @@ begin
     LPair.Flush;
     LFirst := TSupportQuicWire.Parse(LPair.Sent(LPair.SentCount - 1).Data, TQuicSide.Server);
     CheckEqualBytes('the id of the first Retry', RepeatByte($77, 8), LFirst[0].Dcid);
+  finally
+    LPair.Free;
+  end;
+end;
+
+procedure TTestQuicHandshake.TestTheLargestRetryTokenAnInitialTakesIsSent;
+var
+  LSetup: TSupportQuicSetup;
+  LPair: TSupportQuicPair;
+  LOriginal, LToken: TBytes;
+  LSecond: TArray<TSupportQuicPacket>;
+begin
+  StartARetriedConnection(LSetup, LPair, LOriginal);
+  try
+    // 1200 bytes less the header with two IDs of 8 bytes and the longest packet number, the
+    // token's own length, 32 bytes of payload and the tag
+    LToken := RepeatByte(7, 1121);
+    LPair.Deliver(TQuicSide.Client, RetryPacket(TMockQuicCryptoProvider.Create
+      as IQuicCryptoProvider, LOriginal, RepeatByte($77, 8), LToken));
+    LPair.Flush;
+    LSecond := TSupportQuicWire.Parse(LPair.Sent(LPair.SentCount - 1).Data, TQuicSide.Server);
+    CheckEqualBytes('the token', LToken, LSecond[0].Token);
+    CheckTrue(LPair.Client.State = TQuicConnectionState.Handshaking, 'the attempt goes on');
+  finally
+    LPair.Free;
+  end;
+end;
+
+procedure TTestQuicHandshake.TestARetryTokenThatLeavesNoRoomEndsTheAttempt;
+var
+  LSetup: TSupportQuicSetup;
+  LPair: TSupportQuicPair;
+  LOriginal: TBytes;
+  LSent: Int32;
+begin
+  StartARetriedConnection(LSetup, LPair, LOriginal);
+  try
+    LSent := LPair.SentCount;
+    LPair.Deliver(TQuicSide.Client, RetryPacket(TMockQuicCryptoProvider.Create
+      as IQuicCryptoProvider, LOriginal, RepeatByte($77, 8), RepeatByte(7, 1122)));
+    CheckTrue(LPair.Client.State = TQuicConnectionState.Drained, 'over at once');
+    CheckEquals(Ord(TQuicConnectionErrorKind.TransportLocal),
+      Ord(LPair.Client.Error.Kind), 'ended by this side');
+    CheckEqualsUInt64(TQuicTransportErrorCodes.ProtocolViolation, LPair.Client.Error.Code);
+    CheckTrue(System.Length(LPair.Client.Error.Reason) > 0, 'with the reason');
+    LPair.Flush;
+    CheckEquals(1, LPair.EventCount(TQuicSide.Client,
+      TQuicConnectionEventKind.ConnectionLost), 'the host is told');
+    CheckEquals(LSent, LPair.SentCount, 'nothing is sent');
   finally
     LPair.Free;
   end;
