@@ -1,0 +1,29 @@
+QuicLib.Tests/src/QuicEcnTests.pas
+  s_671f8b9dad349d::t_38c6ec207ec1b4 92,485-512
+QuicLib/src/Interfaces/Config/QlpIQuicConfig.pas
+  s_671f8b9dad349d::t_2fb6bf0503b7cc 37-38,73-74,110-111,147-148,150-151,176-177,188-189,226-231,262-263,310-314
+QuicLib/src/Interfaces/Connection/QlpIQuicPeerVerdict.pas
+  s_671f8b9dad349d::t_a3b2e6e52eea44 26-27
+QuicLib/src/Interfaces/Datagram/QlpIQuicDatagrams.pas
+  s_671f8b9dad349d::t_ba5c7fe1fb2728 23-25,41-43
+QuicLib/src/Interfaces/Endpoint/QlpIQuicEndpoint.pas
+  s_671f8b9dad349d::t_58d7970532abc0 38-40,46-47,51-54
+QuicLib/src/Recovery/QlpEcnValidator.pas
+  s_671f8b9dad349d::t_1d5b024eb99283 31-32,44-49,60-62,85,100,134-136,182-187,249,296,343,363,369-372
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3e44671ae9045fce518eadcd8647599620a6304",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
