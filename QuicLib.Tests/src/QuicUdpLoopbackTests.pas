@@ -23,18 +23,6 @@ uses
 {$ELSE}
   TestFramework,
 {$ENDIF FPC}
-{$IFDEF QUICLIB_MSWINDOWS}
-  Windows,
-  WinSock2,
-  QlpQuicWindowsUdpOs,
-{$ELSE}
-{$IFDEF FPC}
-  BaseUnix,
-{$ELSE}
-  Posix.Errno,
-{$ENDIF FPC}
-  QlpQuicPosixUdpOs,
-{$ENDIF QUICLIB_MSWINDOWS}
   QlpQuicExceptions,
   QlpQuicCommonTypes,
   QlpQuicConnectionHandle,
@@ -120,6 +108,7 @@ type
     /// dual-stack socket.</summary>
     function SetsDontFragmentOnADualStackSocket: Boolean; virtual; abstract;
   published
+    procedure TestAnUnreachableReportDoesNotFailAReceive;
     procedure TestAnIPv4DatagramGoesBothWays;
     procedure TestAnIPv6DatagramGoesBothWays;
     procedure TestAnEmptyDatagramIsReceived;
@@ -184,7 +173,6 @@ type
     function SetsDontFragmentOnADualStackSocket: Boolean; override;
   published
     procedure TestWindowsSocketsIgnoreAPathMtuTheSystemLearned;
-    procedure TestAnUnreachableReportDoesNotFailAReceive;
   end;
 
 {$ELSE}
@@ -196,7 +184,6 @@ type
     function SetsDontFragmentOnADualStackSocket: Boolean; override;
   published
     procedure TestARefusedRunGoesOneByOne;
-    procedure TestAnUnreachableReportDoesNotFailAReceive;
   end;
 
 {$ENDIF QUICLIB_MSWINDOWS}
@@ -506,6 +493,13 @@ begin
   CheckTrue(Receive(LFirst, LReceived, LRemote), 'received back');
   CheckEqualBytes('the answer arrives', LData, LReceived);
   CheckSameAddress(LSecond.LocalAddress, LRemote, 'the answer is from the second socket');
+end;
+
+procedure TQuicUdpSocketTestBase.TestAnUnreachableReportDoesNotFailAReceive;
+begin
+  CheckTrue(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.ErrorNetworkUnreachable), 'network');
+  CheckTrue(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.ErrorHostUnreachable), 'host');
+  CheckFalse(TQuicUdpOs.IsTransientReceiveError(TQuicUdpOs.ErrorNotSocket), 'no socket');
 end;
 
 procedure TQuicUdpSocketTestBase.TestAnIPv4DatagramGoesBothWays;
@@ -4385,13 +4379,6 @@ begin
   Result := True;
 end;
 
-procedure TTestWindowsQuicUdpSocket.TestAnUnreachableReportDoesNotFailAReceive;
-begin
-  CheckTrue(TQuicWindowsUdpOs.IsTransientReceiveError(WSAENETUNREACH), 'network');
-  CheckTrue(TQuicWindowsUdpOs.IsTransientReceiveError(WSAEHOSTUNREACH), 'host');
-  CheckFalse(TQuicWindowsUdpOs.IsTransientReceiveError(WSAENOTSOCK), 'no socket');
-end;
-
 procedure TTestWindowsQuicUdpSocket.TestWindowsSocketsIgnoreAPathMtuTheSystemLearned;
 var
   LSocket: IQuicDatagramSocket;
@@ -4425,16 +4412,6 @@ begin
   // the IPv4 option of a dual-stack socket is not known to hold here
   Result := False;
 {$IFEND}
-end;
-
-procedure TTestPosixQuicUdpSocket.TestAnUnreachableReportDoesNotFailAReceive;
-begin
-  CheckTrue(TQuicPosixUdpOs.IsTransientReceiveError(
-    {$IFDEF FPC}ESysENETUNREACH{$ELSE}ENETUNREACH{$ENDIF}), 'network');
-  CheckTrue(TQuicPosixUdpOs.IsTransientReceiveError(
-    {$IFDEF FPC}ESysEHOSTUNREACH{$ELSE}EHOSTUNREACH{$ENDIF}), 'host');
-  CheckFalse(TQuicPosixUdpOs.IsTransientReceiveError(
-    {$IFDEF FPC}ESysEBADF{$ELSE}EBADF{$ENDIF}), 'no socket');
 end;
 
 procedure TTestPosixQuicUdpSocket.TestARefusedRunGoesOneByOne;

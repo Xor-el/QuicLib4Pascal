@@ -98,6 +98,11 @@ type
   public
   const
     InvalidHandle = High(NativeUInt);
+    /// <summary>The errors for a network and a host reported unreachable, and for a handle that
+    /// is no socket.</summary>
+    ErrorNetworkUnreachable = WSAENETUNREACH;
+    ErrorHostUnreachable = WSAEHOSTUNREACH;
+    ErrorNotSocket = WSAENOTSOCK;
     /// <summary>A non-blocking, non-inheritable datagram socket of AFamily.</summary>
     class function Open(AFamily: TQuicAddressFamily;
       out AHandle: TQuicWindowsUdpHandle): Int32; static;
@@ -886,8 +891,8 @@ end;
 class function TQuicWindowsUdpOs.IsTransientReceiveError(AError: Int32): Boolean;
 begin
   Result := (AError = WSAECONNRESET) or (AError = WSAECONNREFUSED) or
-    (AError = WSAENETRESET) or (AError = WSAEMSGSIZE) or (AError = WSAENETUNREACH) or
-    (AError = WSAEHOSTUNREACH);
+    (AError = WSAENETRESET) or (AError = WSAEMSGSIZE) or (AError = ErrorNetworkUnreachable) or
+    (AError = ErrorHostUnreachable);
 end;
 
 class function TQuicWindowsUdpOs.Wait(const AHandles: array of TQuicWindowsUdpHandle;
