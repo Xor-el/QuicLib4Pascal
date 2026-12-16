@@ -63,7 +63,9 @@ fetch_package() {
     keep && /^SHA256: /   { sum = $2 }
     keep && file != "" && sum != "" { print pkg, file, sum; keep = 0 }
   ' | sort -V | tail -1)"
-  [ -n "$fields" ] || { echo "::error::no $prefix-*-$PPC64_KERNEL_FLAVOUR package in the ports index" >&2; exit 1; }
+  [ -n "$fields" ] || {
+    echo "::error::no $prefix-${version:-*}-$PPC64_KERNEL_FLAVOUR package in the ports index" >&2
+    exit 1; }
   read -r PKG_NAME file sum <<<"$fields"
   echo "package: $PKG_NAME ($file)"
   ci_download "$PPC64_PORTS_MIRROR/$file" "$K/$prefix.deb"

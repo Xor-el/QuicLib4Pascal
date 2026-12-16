@@ -8,7 +8,8 @@ set -euo pipefail
 # The job fails when the guest prints no exit marker (boot failure, panic, timeout), when the
 # network does not come up, when the build or the runner exits non-zero, when no test ran, and
 # when a test was ignored for any reason but a missed timing deadline: an ignore is how these
-# socket tests would hide a capability the guest kernel lacks, and the guest has a resolver here.
+# socket tests would hide a capability the guest kernel lacks, so none is tolerated, the
+# resolver ones included.
 
 : "${PPC64_WORK:?PPC64_WORK is required}"
 : "${FPC_VERSION:?FPC_VERSION is required}"
@@ -80,9 +81,10 @@ if [ -z "$RAN" ] || [ "$RAN" -eq 0 ]; then
   echo "::error::the guest runner reported no tests" >&2
   exit 1
 fi
-# Ignored tests print as an "Ignored test:" entry with a "Message:" line holding the reason. Two
-# tests ignore themselves when the emulated machine is too slow for their deadlines.
-UNEXPECTED="$(grep -a -E '^    Message: ' "$LOG" | grep -a -F -v 'Message: the I/O thread ' || true)"
+# Ignored tests print as an "Ignored test:" entry with a "Message:" line holding
+# "<test name>: NOT RUN, <reason>". Two tests ignore themselves when the emulated machine is too
+# slow for their deadlines.
+UNEXPECTED="$(grep -a -E '^    Message: ' "$LOG" | grep -a -F -v ': NOT RUN, the I/O thread ' || true)"
 if [ -n "$UNEXPECTED" ]; then
   echo "::error::tests were ignored for reasons other than a missed deadline:" >&2
   printf '%s\n' "$UNEXPECTED" >&2

@@ -206,21 +206,18 @@ if [ "$(uname -s)" = "Linux" ]; then
     done
   }
 
+  cp "$CSU_STUBS_SRC" "$STUB_C"
   if [ "$FPC_TARGET" = "powerpc64-linux" ]; then
-    cp "$CSU_STUBS_SRC" "$STUB_C"
     cc -c -fPIC -o "$STUB_INSTALL" "$STUB_C"
     append_fpc_cfg "$FPC_CFG_MARKER" "-k$STUB_INSTALL"
 
-    if command -v gcc >/dev/null 2>&1; then
-      CRT_DIR="$(dirname "$(gcc -print-file-name=crti.o)")"
-      if [ -f "$CRT_DIR/crti.o" ]; then
-        CRT_MARKER="# powerpc64-linux crt paths (install-fpc-lazarus.sh)"
-        append_fpc_cfg "$CRT_MARKER" "-Fl$CRT_DIR" "-k-L$CRT_DIR"
-        echo "Updated fpc.cfg with crt search path $CRT_DIR"
-      fi
+    CRT_DIR="$(dirname "$(gcc -print-file-name=crti.o)")"
+    if [ -f "$CRT_DIR/crti.o" ]; then
+      CRT_MARKER="# powerpc64-linux crt paths (install-fpc-lazarus.sh)"
+      append_fpc_cfg "$CRT_MARKER" "-Fl$CRT_DIR" "-k-L$CRT_DIR"
+      echo "Updated fpc.cfg with crt search path $CRT_DIR"
     fi
   else
-    cp "$CSU_STUBS_SRC" "$STUB_C"
     cc -c -fPIC -o "$WORK_DIR/csu_stubs.o" "$STUB_C"
     if [ -f "$CPRT0" ]; then
       ld -r -o "$CPRT0.new" "$CPRT0" "$WORK_DIR/csu_stubs.o"
