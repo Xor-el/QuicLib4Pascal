@@ -634,7 +634,7 @@ begin
   TSupportQuicNetConfigs.ServerWithPreferred(TSupportQuicLoopback.Address(
     TQuicAddressFamily.IPv4, APreferred), LNone, LEndpoint, LConfig);
   FServer := TQuicServer.Open(TQuicServerSetup.Create(LEndpoint, LConfig), AListen,
-    TSupportQuicLoopback.Options);
+    TQuicUdpSocketOptions.Default);
 end;
 
 procedure TTestQuicNetLoopbackMigration.MoveToPreferred(const AListen: TQuicAddress);
@@ -648,7 +648,7 @@ begin
   OpenPreferringServer(AListen, LPreferred);
   TSupportQuicNetConfigs.Client(False, nil, LClientEndpoint, LClientConfig);
   FClient := TQuicClient.Open(TQuicClientSetup.Create(LClientEndpoint, LClientConfig),
-    AnyIpv4, TSupportQuicLoopback.Options);
+    AnyIpv4, TQuicUdpSocketOptions.Default);
   LServer := TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, FServer.LocalAddress.Port);
   FConnection := FClient.Connect([LServer], TSupportQuicNetConfigs.ServerName,
     TSupportQuicNetPair.TimeoutMs);
@@ -737,7 +737,7 @@ begin
     AServerSocket);
   // a client that opens its socket itself, so that it can open others
   FClient := TQuicClient.Open(TQuicClientSetup.Create(LClientEndpoint, LClientConfig), ALocal,
-    TSupportQuicLoopback.Options);
+    TQuicUdpSocketOptions.Default);
   LServer := TSupportQuicLoopback.Address(TQuicAddressFamily.IPv4, FServer.LocalAddress.Port);
   FConnection := FClient.Connect([LServer], TSupportQuicNetConfigs.ServerName,
     TSupportQuicNetPair.TimeoutMs);
@@ -1577,11 +1577,6 @@ var
   LServerConfig: IQuicServerConfig;
   LEndsAt: Int64;
 begin
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    NotRun(TSupportQuicQemuUser.NoMarkReason);
-    Exit;
-  end;
   // what a socket of this platform can do, which the connections below make of it: with the
   // capability both sides validate, without it the marks are not counted and ECN fails; the
   // transfer completes either way
@@ -1700,14 +1695,11 @@ begin
   finally
     LWriter.Free;
   end;
-  if not TSupportQuicQemuUser.IsActiveBigEndian then
-  begin
-    LEndsAt := TQuicSystemTime.MonotonicMicros +
-      Int64(TSupportQuicNetPair.TimeoutMs) * MicrosPerMilli;
-    while (ServerEcn.Last <> LExpected) and (TQuicSystemTime.MonotonicMicros < LEndsAt) do
-      Sleep(10);
-    CheckEquals(LExpected, ServerEcn.Last, 'the ECN validation of the sender');
-  end;
+  LEndsAt := TQuicSystemTime.MonotonicMicros +
+    Int64(TSupportQuicNetPair.TimeoutMs) * MicrosPerMilli;
+  while (ServerEcn.Last <> LExpected) and (TQuicSystemTime.MonotonicMicros < LEndsAt) do
+    Sleep(10);
+  CheckEquals(LExpected, ServerEcn.Last, 'the ECN validation of the sender');
   FPeer := nil;
   FConnection := nil;
   FClient.Abort;
@@ -1727,9 +1719,7 @@ begin
   LLimit := LCounter.SegmentLimit;
   TransferFromServer(LCounter,
     TSupportQuicLoopback.OpenSocket(TQuicAddressFamily.IPv4, 0));
-  if TSupportQuicQemuUser.IsActiveBigEndian then
-    NotRun(TSupportQuicQemuUser.NoSegmentReason)
-  else if LLimit = 1 then
+  if LLimit = 1 then
     NotRun('the system does not segment a send')
   else
     CheckTrue((LCounter as TLoopbackSegmentCounter).Runs > 0, 'a send carried several datagrams');
