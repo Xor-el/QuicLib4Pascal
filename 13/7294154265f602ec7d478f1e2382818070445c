@@ -1,0 +1,21 @@
+QuicLib.Tests/src/SupportQuicNet.pas
+  s_58c2500f7bd9a9::t_fb469029f82d52 619-620,634,636,2541-2542,2546-2553
+QuicLib.Tests/src/QuicNetInMemoryTests.pas
+  s_58c2500f7bd9a9::t_fb469029f82d52 2999
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "137294154265f602ec7d478f1e2382818070445c",
+  "prompts": {},
+  "sessions": {
+    "s_58c2500f7bd9a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e4ebf0d-4f7f-4aa1-af4b-bfefa3869c24",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
