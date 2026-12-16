@@ -1,0 +1,229 @@
+QuicLib.Interop/src/QuicFuzzRunner.pas
+  s_671f8b9dad349d::t_39c6335ef1dff3 99-101
+QuicLib.Interop/src/QuicHqInterop.pas
+  s_671f8b9dad349d::t_668cfbf6bc25b8 23-25
+QuicLib.Interop/src/QuicInteropFiles.pas
+  s_671f8b9dad349d::t_74efc11f49cb51 80-82
+QuicLib.Interop/src/QuicInteropTransport.pas
+  s_671f8b9dad349d::t_e17cff0fc40a9b 41-42
+QuicLib.Net/src/QlpIQuicNet.pas
+  s_671f8b9dad349d::t_59e7157d0508b9 223-224
+QuicLib.Net/src/QlpIQuicNetCore.pas
+  s_671f8b9dad349d::t_6893c29ab0430b 100-101,140-142
+QuicLib.Net/src/QlpIQuicNetSocket.pas
+  s_671f8b9dad349d::t_a35f0129d08fd7 26-27,31-32,37-38,62-63,83-84
+QuicLib.Net/src/QlpIQuicNetVerdictPool.pas
+  s_671f8b9dad349d::t_1ff778c021d3cc 25-27,32-33,61-62
+QuicLib.Net/src/QlpQuicEventLoop.pas
+  s_671f8b9dad349d::t_bcc6da07c24858 57-58
+QuicLib.Net/src/QlpQuicNetCore.pas
+  s_671f8b9dad349d::t_b98bf0c1c65a96 63-64
+QuicLib.Net/src/QlpQuicNetEngine.pas
+  s_671f8b9dad349d::t_b2ae7b0ddd049a 73-74,140-141
+QuicLib.Net/src/QlpQuicNetExceptions.pas
+  s_671f8b9dad349d::t_972dd2183809cc 36-37
+QuicLib.Net/src/QlpQuicNetRequests.pas
+  s_671f8b9dad349d::t_8ca838982d2f6b 44-49,207-208
+QuicLib.Net/src/QlpQuicNetStates.pas
+  s_671f8b9dad349d::t_9418b7f9411a6b 13-14,124-125,185-186
+QuicLib.Net/src/QlpQuicNetStreamAdapter.pas
+  s_671f8b9dad349d::t_248e5cfdd9b0a8 26-32
+QuicLib.Net/src/QlpQuicNetTypes.pas
+  s_671f8b9dad349d::t_07974e751e4b0c 25-27,78-79,99-101,130-137
+QuicLib.Net/src/QlpQuicNetVerdictPool.pas
+  s_671f8b9dad349d::t_a140eb2ff81aac 54-55
+QuicLib.Net/src/QlpQuicPosixUdpOs.pas
+  s_671f8b9dad349d::t_84b82f820f5e4e 268-272
+QuicLib.Net/src/QlpQuicSocketControl.pas
+  s_671f8b9dad349d::t_3f2ebae8884cbe 82-88
+QuicLib.Net/src/QlpQuicUdpSocket.pas
+  s_671f8b9dad349d::t_4bf06ee551ccec 44-56
+QuicLib.Net/src/QlpQuicWindowsUdpOs.pas
+  s_671f8b9dad349d::t_9a264523df0d2d 115-117
+QuicLib.Tests/src/DefaultQuicCryptoProviderTests.pas
+  s_671f8b9dad349d::t_822d6e8d452d7b 56-57,94-95
+QuicLib.Tests/src/DynamicLibraryTests.pas
+  s_671f8b9dad349d::t_5b017b157ab7d0 34-35
+QuicLib.Tests/src/MockQuicRandom.pas
+  s_671f8b9dad349d::t_2e1af6972d9505 27-28,62-63,77-78
+QuicLib.Tests/src/MockQuicTls.pas
+  s_671f8b9dad349d::t_b296f9934ef35f 85-91
+QuicLib.Tests/src/QuicCryptoStreamTests.pas
+  s_671f8b9dad349d::t_3e5d0869b954f7 35-36
+QuicLib.Tests/src/QuicCubicTests.pas
+  s_671f8b9dad349d::t_1c0280983e8b1a 40-43
+QuicLib.Tests/src/QuicEcnTests.pas
+  s_671f8b9dad349d::t_fce9ea025d3c06 1753-1754
+QuicLib.Tests/src/QuicLibTestBase.pas
+  s_671f8b9dad349d::t_db97477d2efd1d 48-49
+QuicLib.Tests/src/QuicNetEngineTests.pas
+  s_671f8b9dad349d::t_76ca50e629c8d8 53-55
+QuicLib.Tests/src/QuicNetInMemoryTests.pas
+  s_671f8b9dad349d::t_8d56cbe6109661 401-402
+QuicLib.Tests/src/QuicPathMtuTests.pas
+  s_671f8b9dad349d::t_4c024719647d5a 70-71
+QuicLib.Tests/src/QuicPathValidationTests.pas
+  s_671f8b9dad349d::t_e79a9fd57865d4 54-55,185-186
+QuicLib.Tests/src/QuicSocketControlTests.pas
+  s_671f8b9dad349d::t_35e3f53e8a7ba3 32-37
+QuicLib.Tests/src/QuicStreamTransferTests.pas
+  s_671f8b9dad349d::t_427427f8b58f3f 62-63
+QuicLib.Tests/src/SupportQuicAllocationCounter.pas
+  s_671f8b9dad349d::t_8c5c6a019bdfa2 25-27,47-48
+QuicLib.Tests/src/SupportQuicCrypto.pas
+  s_671f8b9dad349d::t_93137dc3dd067d 33-34,37-38
+QuicLib.Tests/src/SupportQuicEndpoint.pas
+  s_671f8b9dad349d::t_27d2b7bec523e5 111-112,249-251
+QuicLib.Tests/src/SupportQuicLinkSimulator.pas
+  s_671f8b9dad349d::t_738452dddc4fcd 47-48,109-110,112-113,143-144
+QuicLib.Tests/src/SupportQuicNet.pas
+  s_671f8b9dad349d::t_784ec0787be12d 73-74,96-97,129-130,154-166,231-232,297-298,343-344,438-439,462-463,752-753
+QuicLib.Tests/src/SupportQuicNetEngine.pas
+  s_671f8b9dad349d::t_8429bcc3a83ea3 173-174,197-198,214-215,217-218
+QuicLib.Tests/src/SupportQuicPair.pas
+  s_671f8b9dad349d::t_78969a7d5112fd 80-81,217-218,248-249,309-310
+QuicLib.Tests/src/SupportQuicResourceLoader.pas
+  s_671f8b9dad349d::t_d265de62cd6b87 30-31
+QuicLib.Tests/src/SupportQuicStreams.pas
+  s_671f8b9dad349d::t_8ab480fc2d33dd 68-69
+QuicLib.Tests/src/SupportQuicTls.pas
+  s_671f8b9dad349d::t_75a3b681b0f11c 63-64,131-132
+QuicLib/src/Common/QlpArrayUtilities.pas
+  s_671f8b9dad349d::t_d93f0a72b1132e 41-42,55-56
+QuicLib/src/Common/QlpQuicReader.pas
+  s_671f8b9dad349d::t_a381d4c3e5af45 27-28,54-55
+QuicLib/src/Common/QlpQuicSystemMonotonicClock.pas
+  s_671f8b9dad349d::t_e3bb95468d3500 27-30
+QuicLib/src/Common/QlpQuicSystemWallClock.pas
+  s_671f8b9dad349d::t_c7b4907d4458a4 23-26
+QuicLib/src/Common/QlpQuicVersions.pas
+  s_671f8b9dad349d::t_67329a326d6957 25-26
+QuicLib/src/Common/QlpQuicWriter.pas
+  s_671f8b9dad349d::t_6d96842558d3c1 26-28
+QuicLib/src/Common/QlpSpanSet.pas
+  s_671f8b9dad349d::t_a5962e022e1fa6 23-25
+QuicLib/src/Common/QlpUInt64Map.pas
+  s_671f8b9dad349d::t_0534dfd18a9c5a 21-23
+QuicLib/src/Congestion/QlpBbrController.pas
+  s_671f8b9dad349d::t_0ec6751f18da9b 35-38
+QuicLib/src/Connection/QlpCloseState.pas
+  s_671f8b9dad349d::t_65544b64d302b0 37-38
+QuicLib/src/Connection/QlpConnectionIds.pas
+  s_671f8b9dad349d::t_41ff9b0ec6c537 30-31,82-83
+QuicLib/src/Connection/QlpEarlyDataContext.pas
+  s_671f8b9dad349d::t_e1c94bd3fc6749 56-57
+QuicLib/src/Connection/QlpPacketSpaceState.pas
+  s_671f8b9dad349d::t_39d656d6f8925a 137-139
+QuicLib/src/Connection/QlpQuicConnection.pas
+  s_671f8b9dad349d::t_7b31f6b7e01de6 111-112,668-671
+QuicLib/src/Connection/QlpQuicConnectionTypes.pas
+  s_671f8b9dad349d::t_8a441f12b784b4 63-75,81-83,108-109,123-124,192-193
+QuicLib/src/Connection/QlpQuicPeerVerdicts.pas
+  s_671f8b9dad349d::t_4b9b215cb3cb38 45-46
+QuicLib/src/CryptoStream/QlpCryptoStreams.pas
+  s_671f8b9dad349d::t_a4b91abffac2e0 26-28,63-64,68-69,73-74
+QuicLib/src/Datagram/QlpDatagramQueue.pas
+  s_671f8b9dad349d::t_d2998fedc118d3 22-23
+QuicLib/src/Endpoint/QlpQuicEndpointTypes.pas
+  s_671f8b9dad349d::t_0739f3206acb7e 45-47,50-51,61-62,64-65,68-69,75-76
+QuicLib/src/Endpoint/QlpQuicRouteMap.pas
+  s_671f8b9dad349d::t_ea99eedf52f5b1 28-30
+QuicLib/src/Endpoint/QlpQuicTokenTypes.pas
+  s_671f8b9dad349d::t_f04437992b4073 28-29
+QuicLib/src/Endpoint/QlpRandomConnectionIdGenerator.pas
+  s_671f8b9dad349d::t_8d47fc6d81ae33 26-27
+QuicLib/src/Endpoint/QlpTokenCodec.pas
+  s_671f8b9dad349d::t_6bb42a0e29dda6 35-37
+QuicLib/src/Endpoint/QlpTokenLog.pas
+  s_671f8b9dad349d::t_70a45dbd898259 29-30
+QuicLib/src/Facade/QlpQuicLib.pas
+  s_671f8b9dad349d::t_c4862dae4895e7 99-100
+QuicLib/src/Frame/QlpQuicFrame.pas
+  s_671f8b9dad349d::t_2010884698457e 32-33,62-63
+QuicLib/src/Frame/QlpQuicFrameReader.pas
+  s_671f8b9dad349d::t_7e6c026f7e0aa8 32-33,63-66
+QuicLib/src/Interfaces/Common/QlpIQuicMonotonicClock.pas
+  s_671f8b9dad349d::t_228a1702dbc096 26-27
+QuicLib/src/Interfaces/Common/QlpIQuicWallClock.pas
+  s_671f8b9dad349d::t_b99ec3f7a7fb70 19-20
+QuicLib/src/Interfaces/Congestion/QlpICongestionController.pas
+  s_671f8b9dad349d::t_6381052890401c 24-25
+QuicLib/src/Interfaces/Connection/QlpIQuicConnection.pas
+  s_671f8b9dad349d::t_c53de9970e5186 50-51
+QuicLib/src/Interfaces/Connection/QlpIQuicPaths.pas
+  s_671f8b9dad349d::t_f1e1ead9abe780 27-30,56-59,68-74,76-78,88-89
+QuicLib/src/Interfaces/Crypto/QlpIQuicCryptoProvider.pas
+  s_671f8b9dad349d::t_e68b410cd7b699 38-39,43-44
+QuicLib/src/Interfaces/Driver/QlpIQuicEndpointDriver.pas
+  s_671f8b9dad349d::t_d614b3f18b2daa 30-32,58-60
+QuicLib/src/Interfaces/Endpoint/QlpITokenCodec.pas
+  s_671f8b9dad349d::t_d3d6291072957c 40-43
+QuicLib/src/Interfaces/Stream/QlpIQuicStreams.pas
+  s_671f8b9dad349d::t_de3be10ad74194 24-25,27-37,50-55,70-72,84-85
+QuicLib/src/Interfaces/Tls/QlpIQuicTls.pas
+  s_671f8b9dad349d::t_65512069b1c864 25-26,58-59
+QuicLib/src/Packet/QlpCoalescedDatagram.pas
+  s_671f8b9dad349d::t_560a2bad14f532 25-27
+QuicLib/src/Packet/QlpPacketBuilder.pas
+  s_671f8b9dad349d::t_4cd82939ef1149 28-30,43-45
+QuicLib/src/Packet/QlpPacketNumber.pas
+  s_671f8b9dad349d::t_71f28ce97f11a1 27-28
+QuicLib/src/Packet/QlpQuicPacketHeader.pas
+  s_671f8b9dad349d::t_ae6031fa1e285c 31-32,72-74,76-77
+QuicLib/src/Packet/QlpQuicRetryPacket.pas
+  s_671f8b9dad349d::t_d1f6bca53426cb 28-29,45-46
+QuicLib/src/Packet/QlpQuicVersionNegotiationPacket.pas
+  s_671f8b9dad349d::t_f636bcf524f6c5 26-28
+QuicLib/src/Packet/QlpStatelessReset.pas
+  s_671f8b9dad349d::t_34af87855c5811 31-33
+QuicLib/src/Path/QlpPathMtu.pas
+  s_671f8b9dad349d::t_25ad64072366c7 101-102,116-117,123-125,128-130
+QuicLib/src/Protection/QlpCipherSuiteFacts.pas
+  s_671f8b9dad349d::t_14a08f4b9c8635 22-23
+QuicLib/src/Protection/QlpKeyPhaseState.pas
+  s_671f8b9dad349d::t_41cab522d5713f 35-38,77-79,96-97
+QuicLib/src/Protection/QlpPacketKeyDerivation.pas
+  s_671f8b9dad349d::t_4c6446280ca51f 33-34,41-43
+QuicLib/src/Protection/QlpRetryIntegrity.pas
+  s_671f8b9dad349d::t_dcf1492a49bc0f 38-39
+QuicLib/src/Protection/QlpVersionCrypto.pas
+  s_671f8b9dad349d::t_6c27621f96689d 25-26
+QuicLib/src/Recovery/QlpLossDetector.pas
+  s_671f8b9dad349d::t_c1f6eb6ac4ba4d 36-39
+QuicLib/src/Recovery/QlpRttEstimator.pas
+  s_671f8b9dad349d::t_447b8ad780f938 24-26,33-34,55-56,67-68
+QuicLib/src/Recovery/QlpSentPackets.pas
+  s_671f8b9dad349d::t_98bdffab1782c8 53-54
+QuicLib/src/Security/QlpQuicSecureMemory.pas
+  s_671f8b9dad349d::t_c2ef8c0c8586f0 25-26
+QuicLib/src/Stream/QlpFlowControl.pas
+  s_671f8b9dad349d::t_19fd4a7e9972f3 23-24,48-49
+QuicLib/src/Stream/QlpStreamCollections.pas
+  s_671f8b9dad349d::t_55fec08a1171e3 93-95
+QuicLib/src/Stream/QlpStreamManager.pas
+  s_671f8b9dad349d::t_343132445d028b 41-47
+QuicLib/src/Tls/Backends/QlpDefaultQuicTls.pas
+  s_671f8b9dad349d::t_b4f33c33cfaa03 120-122,131-132,138-139,146-147
+QuicLib/src/Tls/QlpQuicTlsTypes.pas
+  s_671f8b9dad349d::t_d4edd5a96dffbb 30-31,72-73
+QuicLib/src/TransportParameters/QlpQuicTransportParameterIds.pas
+  s_671f8b9dad349d::t_5f87c4e67e86f0 44-45
+QuicLib/src/TransportParameters/QlpQuicTransportParameters.pas
+  s_671f8b9dad349d::t_24fe68b5b74c58 35-36,44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0af49f5339aff08e24aee6a17057cee8a30881db",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
