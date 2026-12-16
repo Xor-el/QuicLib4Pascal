@@ -34,7 +34,8 @@ type
   /// <summary>The limits and timers of a connection. Immutable.</summary>
   IQuicTransportConfig = interface(IInterface)
     ['{6027D5E8-698A-4D2D-8AB8-AB79C6A9FE01}']
-    /// <summary>The bytes the peer may send on the whole connection before more credit.</summary>
+    /// <summary>The bytes the peer may send on the whole connection before more
+    /// credit.</summary>
     function ConnectionWindow: UInt64;
     /// <summary>The same for one stream.</summary>
     function StreamWindow: UInt64;
@@ -69,8 +70,8 @@ type
     /// <summary>The largest DATAGRAM frame taken, advertised as max_datagram_frame_size (RFC
     /// 9221 3); 0 advertises none. 65535 is the value the RFC recommends.</summary>
     function MaxDatagramFrameSize: UInt64;
-    /// <summary>The bytes the datagrams waiting to be sent may take, each charged its length and
-    /// 64 more; TrySend answers QueueFull beyond it.</summary>
+    /// <summary>The bytes the datagrams waiting to be sent may take, each charged its length
+    /// and 64 more; TrySend answers QueueFull beyond it.</summary>
     function DatagramSendBufferSize: Int32;
     /// <summary>The same for the datagrams received and not yet taken; the oldest are dropped
     /// to make room.</summary>
@@ -106,7 +107,8 @@ type
     function WithActiveConnectionIdLimit(AValue: UInt64): IQuicTransportConfigBuilder;
     /// <summary>4096 bytes to 1 MiB; raises EQuicArgumentException outside that.</summary>
     function WithCryptoBufferLimit(AValue: Int32): IQuicTransportConfigBuilder;
-    /// <summary>Cubic unless set (NewReno is TNewRenoControllerFactory); nil raises EQuicArgumentException.</summary>
+    /// <summary>Cubic unless set (NewReno is TNewRenoControllerFactory); nil raises
+    /// EQuicArgumentException.</summary>
     function WithCongestion(
       const AFactory: ICongestionControllerFactory): IQuicTransportConfigBuilder;
     /// <summary>On unless set. A controller that requires pacing cannot be built without
@@ -142,10 +144,11 @@ type
     /// <summary>The largest UDP payload accepted, advertised as max_udp_payload_size (RFC 9000
     /// 18.2).</summary>
     function MaxReceiveUdpPayloadSize: Int32;
-    /// <summary>Path MTU discovery and the largest UDP payload sent on each IP family.</summary>
+    /// <summary>Path MTU discovery and the largest UDP payload sent on each IP
+    /// family.</summary>
     function PathMtu: TQuicPathMtuSettings;
-    /// <summary>Whether the QUIC bit is accepted with either value and, once the peer accepts it,
-    /// sent with an unpredictable one (RFC 9287).</summary>
+    /// <summary>Whether the QUIC bit is accepted with either value and, once the peer accepts
+    /// it, sent with an unpredictable one (RFC 9287).</summary>
     function GreaseQuicBit: Boolean;
     /// <summary>Makes the connection IDs of each endpoint.</summary>
     function ConnectionIdGenerator: IConnectionIdGeneratorFactory;
@@ -170,8 +173,8 @@ type
     /// 65527, else EQuicArgumentException. A host whose receive buffers are smaller sets its
     /// buffer size.</summary>
     function WithMaxReceiveUdpPayloadSize(AValue: Int32): IQuicEndpointConfigBuilder;
-    /// <summary>Path MTU discovery on, with the payloads of an Ethernet link, unless set. Raises
-    /// EQuicArgumentException for a payload outside 1200 to 65527.</summary>
+    /// <summary>Path MTU discovery on, with the payloads of an Ethernet link, unless set.
+    /// Raises EQuicArgumentException for a payload outside 1200 to 65527.</summary>
     function WithPathMtu(
       const ASettings: TQuicPathMtuSettings): IQuicEndpointConfigBuilder;
     /// <summary>On unless set.</summary>
@@ -182,7 +185,8 @@ type
     /// <summary>Each endpoint draws 32 random bytes of its own unless a key is set, which lets
     /// it still reset connections after a restart. Endpoints that share a key must give every
     /// connection ID only to the one that holds it: a reset from another ends the connection
-    /// (RFC 9000 21.11). Raises EQuicArgumentException for nil or fewer than 16 bytes.</summary>
+    /// (RFC 9000 21.11). Raises EQuicArgumentException for nil or fewer than 16
+    /// bytes.</summary>
     function WithStatelessResetKey(const AKey: IQuicSecretBuffer): IQuicEndpointConfigBuilder;
     /// <summary>The system clock unless set; nil raises EQuicArgumentException.</summary>
     function WithWallClock(const AClock: IQuicWallClock): IQuicEndpointConfigBuilder;
@@ -219,11 +223,12 @@ type
     function WithInitialDcidLength(AValue: Int32): IQuicClientConfigBuilder;
     /// <summary>
     /// On unless set. Once the handshake is confirmed, a client whose server sent a
-    /// preferred_address probes the address of the family of the server's current one, and moves
-    /// to it when the probe is answered (RFC 9000 9.6). It stays where it is when the server
-    /// offers no address of that family, or one that is not a unicast address, or a loopback one
-    /// for a server that is not on loopback (RFC 9000 21.5.6). PathValidated and PathSwitched
-    /// report the move, on a path of its own; PathValidationFailed reports a probe that failed.
+    /// preferred_address probes the address of the family of the server's current one, and
+    /// moves to it when the probe is answered (RFC 9000 9.6). It stays where it is when the
+    /// server offers no address of that family, or one that is not a unicast address, or a
+    /// loopback one for a server that is not on loopback (RFC 9000 21.5.6). PathValidated and
+    /// PathSwitched report the move, on a path of its own; PathValidationFailed reports a probe
+    /// that failed.
     /// </summary>
     function WithPreferredAddressMigration(AEnabled: Boolean): IQuicClientConfigBuilder;
     function Build: IQuicClientConfig;
@@ -254,8 +259,8 @@ type
     /// <summary>Whether the endpoint answers an Initial without a valid token by a Retry (RFC
     /// 9000 8.1.2).</summary>
     function RetryRequired: Boolean;
-    /// <summary>Whether the server follows a client that moves to another address (RFC 9000 9.3,
-    /// 9.4). When not, it sends disable_active_migration and drops packets from any other
+    /// <summary>Whether the server follows a client that moves to another address (RFC 9000
+    /// 9.3, 9.4). When not, it sends disable_active_migration and drops packets from any other
     /// address; a client that moves to the preferred address is followed there even so, and
     /// wherever it moves after that (RFC 9000 18.2).</summary>
     function Migration: Boolean;
@@ -302,11 +307,11 @@ type
     /// Addresses the client is asked to move to once the handshake is confirmed (RFC 9000 9.6),
     /// one per family; an address of family None leaves that family out. None unless set. The
     /// host must receive on them, naming the one a datagram came to in TQuicDatagramInfo.Local,
-    /// and send each transmit from its Local. The parameter is sent only to a client whose first
-    /// datagram the host names a local address for, other than a wildcard one of the port of a
-    /// preferred address: a host that cannot tell the two apart would answer from the wrong one.
-    /// Raises EQuicArgumentException when both are None, and for an address of the wrong family,
-    /// an unspecified one or a port of 0.
+    /// and send each transmit from its Local. The parameter is sent only to a client whose
+    /// first datagram the host names a local address for, other than a wildcard one of the port
+    /// of a preferred address: a host that cannot tell the two apart would answer from the
+    /// wrong one. Raises EQuicArgumentException when both are None, and for an address of the
+    /// wrong family, an unspecified one or a port of 0.
     /// </summary>
     function WithPreferredAddress(const AIpv4,
       AIpv6: TQuicAddress): IQuicServerConfigBuilder;

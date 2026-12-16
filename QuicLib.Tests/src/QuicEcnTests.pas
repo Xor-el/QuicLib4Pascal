@@ -89,6 +89,7 @@ type
     procedure TestFailedIsNotValidatedAgainOnTheSamePath;
     procedure TestRestartTestsAgainAndPathStatesCanBePutBack;
     procedure TestWhatWasSentBeforeAMoveDoesNotValidateTheNewPath;
+    procedure TestWhatWasSentElsewhereIsNotOfTheRestoredPath;
     procedure TestAfterARestartOnlyThePathsOwnPacketsCountAsLost;
     procedure TestEct1OfBeforeIsNoFaultOfTheNewPath;
     procedure TestOneProbeTimeoutDoesNotSuspend;
@@ -479,6 +480,34 @@ begin
   CheckFalse(FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(4, 0, 0), 1, FLastMark,
     True), 'one more');
   CheckState(TQuicEcnState.Capable, 'capable again');
+end;
+
+procedure TTestQuicEcnValidator.TestWhatWasSentElsewhereIsNotOfTheRestoredPath;
+var
+  LPath: TEcnPathState;
+  LFirst, LAway, LAwayEnd: UInt64;
+  LRound: Int32;
+begin
+  Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 1000);
+  LFirst := FLastMark - TEcnValidator.TestingPackets + 1;
+  CheckTrue(FEcn.Codepoint(1000, 100000) = TQuicEcn.NotEct, 'the test is over');
+  CheckState(TQuicEcnState.Unknown, 'nothing acknowledged yet');
+  // two moves away and back, and then the losses of what was sent away
+  LAway := FLastMark + 1;
+  for LRound := 1 to 2 do
+  begin
+    FEcn.SavePath(LPath);
+    FEcn.Restart;
+    Mark(TEcnValidator.TestingPackets, TQuicPacketSpace.ApplicationData, 2000);
+    FEcn.RestorePath(LPath);
+  end;
+  LAwayEnd := FLastMark;
+  Lose(LAway, LAwayEnd);
+  CheckState(TQuicEcnState.Unknown, 'they are not of this path');
+  FEcn.OnAck(TQuicPacketSpace.ApplicationData, True, Counts(1, 0, 0), 1, LAwayEnd, True);
+  CheckState(TQuicEcnState.Unknown, 'nor does the acknowledgment of one validate it');
+  Lose(LFirst, LFirst + TEcnValidator.TestingPackets - 1);
+  CheckState(TQuicEcnState.Failed, 'its own losses still count');
 end;
 
 procedure TTestQuicEcnValidator.TestWhatWasSentBeforeAMoveDoesNotValidateTheNewPath;

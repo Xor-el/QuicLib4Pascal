@@ -35,22 +35,23 @@ type
     /// <summary>
     /// Takes a datagram of AData[AOffset .. AOffset + ALength) and says what to do with it. It
     /// neither decrypts nor keeps AData, except that a ToConnection route references it: it
-    /// must stay untouched until that connection's HandleDatagram returns. A response is written
-    /// to AResponseBuffer; one that does not fit it is dropped. False when there is nothing to do.
+    /// must stay untouched until that connection's HandleDatagram returns. A response is
+    /// written to AResponseBuffer; one that does not fit it is dropped. False when there is
+    /// nothing to do.
     /// </summary>
     function HandleDatagram(ANow: TQuicInstant; const AInfo: TQuicDatagramInfo;
       const AData: TBytes; AOffset, ALength: Int32; const AResponseBuffer: TBytes;
       out ARoute: TQuicDatagramRoute): Boolean;
     /// <summary>A new client connection from ALocal to ARemote, under AHandle. ALocal is what
-    /// the host reports in TQuicDatagramInfo.Local for the connection's datagrams: a datagram on
-    /// another local address is on another path, which a client drops (RFC 9000 9). It is of
+    /// the host reports in TQuicDatagramInfo.Local for the connection's datagrams: a datagram
+    /// on another local address is on another path, which a client drops (RFC 9000 9). It is of
     /// family None when the host cannot say before connecting: one that reports none, or one
     /// that binds a wildcard address and reports the destination of each datagram. The client
     /// then takes the first local address named by a packet that is not Initial, and until it
-    /// has one, cannot probe another. Raises EQuicArgumentException for a nil config, an ARemote
-    /// of family None, a version the endpoint does not speak or a server name TLS refuses, and
-    /// EQuicNotSupportedException when the crypto provider lacks an algorithm the connection
-    /// needs.</summary>
+    /// has one, cannot probe another. Raises EQuicArgumentException for a nil config, an
+    /// ARemote of family None, a version the endpoint does not speak or a server name TLS
+    /// refuses, and EQuicNotSupportedException when the crypto provider lacks an algorithm the
+    /// connection needs.</summary>
     function Connect(ANow: TQuicInstant; const AConfig: IQuicClientConfig;
       const ALocal, ARemote: TQuicAddress; const AServerName: string;
       out AHandle: TQuicConnectionHandle): IQuicConnectionIo;

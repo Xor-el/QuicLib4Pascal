@@ -28,7 +28,8 @@ type
   /// Pass by const or var.</summary>
   TEcnPathState = record
     State: TQuicEcnState;
-    /// <summary>The packets marked while testing, and when the first of them was sent.</summary>
+    /// <summary>The packets marked while testing, and when the first of them was
+    /// sent.</summary>
     TestingSent: Int32;
     TestingStart: TQuicInstant;
     /// <summary>The packets sent marked on the path, and the lost ones of them.</summary>
@@ -40,6 +41,12 @@ type
     /// <summary>The first mark this validation counts: the marks below it belong to an earlier
     /// one, of another path or before a retest.</summary>
     FirstMark: UInt64;
+    /// <summary>The marks from ForeignFrom up to, but not including, ForeignTo went out while
+    /// the connection was away from the path: they are of other paths and count for nothing
+    /// here. After more than one absence the range spans them all.</summary>
+    ForeignFrom, ForeignTo: UInt64;
+    /// <summary>The first mark not yet sent when the state was saved.</summary>
+    SavedAt: UInt64;
     /// <summary>Marking was suspended by probe timeouts, in Unknown: the next acknowledgment
     /// decides.</summary>
     Suspended: Boolean;
@@ -50,8 +57,9 @@ type
   /// <summary>
   /// Whether to mark, and the validation of what the peer reports (RFC 9000 13.4.2, A.4). Data
   /// in, verdict out; the counts the peer reports and the packets marked are those of the
-  /// connection, whatever the path. A mark is the number of a packet sent marked, over all paths,
-  /// from 1; the validation of a path counts the marks from its FirstMark on. Single-threaded.
+  /// connection, whatever the path. A mark is the number of a packet sent marked, over all
+  /// paths, from 1; the validation of a path counts the marks from its FirstMark on, less those
+  /// sent while the connection was on another path. Single-threaded.
   /// </summary>
   TEcnValidator = class sealed(TObject)
   public const
@@ -74,6 +82,7 @@ type
     FSentMarked: array[TQuicPacketSpace] of UInt64;
     FAcked: array[TQuicPacketSpace] of TQuicEcnCounts;
     function AllMarkedLost: Boolean;
+    function IsOwnMark(AMark: UInt64): Boolean;
     function GetPhase: TQuicEcnPhase;
     procedure Enter(AState: TQuicEcnState);
     procedure EndTesting;
@@ -88,7 +97,7 @@ type
     function OnMarkedSent(ASpace: TQuicPacketSpace; ANow: TQuicInstant): UInt64;
     /// <summary>The packet with the mark AMark was declared lost. When all the marks of the
     /// validation of the path have been once testing is over, it fails (RFC 9000 A.4), unless
-    /// marking is suspended; a mark before its first is of another validation and counts for
+    /// marking is suspended; a mark of another validation or of another path counts for
     /// nothing. A path that is Capable is suspended once SuspendLosses marks sent after the
     /// newest one acknowledged have been lost: a peer that goes on acknowledging what is not
     /// marked keeps a probe timeout from showing that the path drops what is. A loss among
@@ -122,8 +131,9 @@ type
     /// <summary>
     /// The path's state, for a revert or a return (RFC 9000 9.3, 9.4). The copy is a snapshot:
     /// the losses and acknowledgments of the marks of the path left that arrive while the
-    /// connection is on the new path never reach it. A restored path may so stay Unknown where
-    /// it would have failed, or miss a Capable; it never keeps ECN on wrongly.
+    /// connection is on the new path never reach it, and once it is restored, what was sent
+    /// marked in between is not of it. A restored path may so stay Unknown where it would have
+    /// failed, or miss a Capable.
     /// </summary>
     procedure SavePath(out APath: TEcnPathState);
     procedure RestorePath(const APath: TEcnPathState);
@@ -167,6 +177,12 @@ begin
   else
     Result := TQuicEcnPhase.Failed;
   end;
+end;
+
+function TEcnValidator.IsOwnMark(AMark: UInt64): Boolean;
+begin
+  Result := (AMark >= FPath.FirstMark) and
+    ((AMark < FPath.ForeignFrom) or (AMark >= FPath.ForeignTo));
 end;
 
 procedure TEcnValidator.Enter(AState: TQuicEcnState);
@@ -230,7 +246,7 @@ end;
 
 procedure TEcnValidator.OnMarkedLost(AMark: UInt64);
 begin
-  if AMark < FPath.FirstMark then
+  if not IsOwnMark(AMark) then
     Exit;
   Inc(FPath.Lost);
   if (FPath.State = TQuicEcnState.Capable) and (AMark > FPath.LargestAckedMark) then
@@ -277,7 +293,7 @@ begin
   Result := False;
   if ALargestIncreased or (ANewlyMarked > 0) then
     FPtosInARow := 0;
-  if ALargestNewMark > FPath.LargestAckedMark then
+  if (ALargestNewMark > FPath.LargestAckedMark) and IsOwnMark(ALargestNewMark) then
   begin
     FPath.LargestAckedMark := ALargestNewMark;
     FPath.LostInARow := 0;
@@ -324,7 +340,7 @@ begin
   end;
   // only a mark of this validation tells the path from one that drops what is marked: the
   // acknowledgment of what went before a move or a retest proves nothing of it (RFC 9000 A.4)
-  if ALargestNewMark >= FPath.FirstMark then
+  if IsOwnMark(ALargestNewMark) then
   begin
     if FPath.State in [TQuicEcnState.Testing, TQuicEcnState.Unknown] then
       Enter(TQuicEcnState.Capable);
@@ -344,11 +360,16 @@ end;
 procedure TEcnValidator.SavePath(out APath: TEcnPathState);
 begin
   APath := FPath;
+  APath.SavedAt := FNextMark;
 end;
 
 procedure TEcnValidator.RestorePath(const APath: TEcnPathState);
 begin
   FPath := APath;
+  // a range already there starts earlier, and is widened
+  if FPath.ForeignTo <= FPath.ForeignFrom then
+    FPath.ForeignFrom := FPath.SavedAt;
+  FPath.ForeignTo := FNextMark;
 end;
 
 end.

@@ -23,8 +23,8 @@ uses
 type
   /// <summary>
   /// The park of a connection for an out-of-band verdict on the peer certificate, which a
-  /// PeerCertificateReceived event announces. The chain and staple are on the connection's Info.
-  /// ValidatedPath, RevocationPosture, HostName and Budget raise
+  /// PeerCertificateReceived event announces. The chain and staple are on the connection's
+  /// Info. ValidatedPath, RevocationPosture, HostName and Budget raise
   /// EQuicInvalidOperationException unless a verdict is awaited.
   /// </summary>
   IQuicPeerVerdict = interface(IInterface)
