@@ -1,0 +1,25 @@
+.github/workflows/ci/shared/common.sh
+  s_58c2500f7bd9a9::t_d295893cb82819 269-271
+.github/workflows/ci/ppc64-qemu-setup.sh
+  s_58c2500f7bd9a9::t_d295893cb82819 66-68
+.github/workflows/install-fpc-lazarus.sh
+  s_58c2500f7bd9a9::t_d295893cb82819 209,214-218
+.github/workflows/ci/ppc64-be-build.sh
+  s_58c2500f7bd9a9::t_d295893cb82819 11-12,84-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6fb5a961331cb4adadff4001309464afd1ac2e69",
+  "prompts": {},
+  "sessions": {
+    "s_58c2500f7bd9a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e4ebf0d-4f7f-4aa1-af4b-bfefa3869c24",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
