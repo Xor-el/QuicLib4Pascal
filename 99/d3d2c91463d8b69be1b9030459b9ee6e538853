@@ -1,0 +1,31 @@
+QuicLib.Net/src/QlpQuicNetTypes.pas
+  s_671f8b9dad349d::t_06c39073c05480 216
+README.md
+  s_671f8b9dad349d::t_017fde1be3caf3 212
+docs/cookbook.md
+  s_671f8b9dad349d::t_4294f94fd547c8 5,16,102,558
+docs/getting-started.md
+  s_671f8b9dad349d::t_49e8e12b30a3cc 25
+docs/pluggable-tls-and-crypto.md
+  s_671f8b9dad349d::t_60f31af130722c 12,131-133
+docs/sans-io-driving.md
+  s_671f8b9dad349d::t_671a5e2875119e 47,51,53-57,78,109
+docs/security-model.md
+  s_671f8b9dad349d::t_a3a0be4ed5240a 107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99d3d2c91463d8b69be1b9030459b9ee6e538853",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
