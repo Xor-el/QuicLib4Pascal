@@ -1,0 +1,33 @@
+.github/workflows/fuzz.yml
+  s_671f8b9dad349d::t_4073855c15c054 3-7
+QuicLib.Net/src/QlpIQuicNet.pas
+  s_671f8b9dad349d::t_1541235c7da2fc 375-377,380-381
+QuicLib.Net/src/QlpQuicEventLoop.pas
+  s_671f8b9dad349d::t_b675d58a6b67a4 96-97,126-128,427-437,454-455
+QuicLib.Net/src/QlpQuicNetCore.pas
+  s_671f8b9dad349d::t_ae51e7240ad749 891,894,903,920-921,924-926,928-929,931-936,939-940
+QuicLib.Tests/src/QuicNetEngineTests.pas
+  s_671f8b9dad349d::t_b5c544223e5c8e 555-557
+QuicLib.Tests/src/QuicNetInMemoryTests.pas
+  s_671f8b9dad349d::t_7d544468002efd 335,5545-5577
+QuicLib.Tests/src/QuicUdpLoopbackTests.pas
+  s_671f8b9dad349d::t_b426c1cd9c6e4d 265,2114-2137
+docs/cookbook.md
+  s_671f8b9dad349d::t_c335855426093d 635,637,643
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7192fb56f96522cbf5a4eaaa17e20eb8f86cc226",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
