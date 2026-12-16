@@ -1,0 +1,49 @@
+QuicLib.Tests/src/QuicClientMigrationTests.pas
+  s_671f8b9dad349d::t_18f793a521aa47 578,583,611,614-615,960,962,968
+QuicLib.Tests/src/QuicFlowControlTests.pas
+  s_671f8b9dad349d::t_c6c9663b93ed5d 74,296-314
+QuicLib.Tests/src/QuicHandshakeTests.pas
+  s_671f8b9dad349d::t_edafaff9b2f2d1 35,116-117,843-844,925-973
+QuicLib.Tests/src/QuicIdleTimeoutTests.pas
+  s_671f8b9dad349d::t_8a219c0022f85a 56-57,204-234
+QuicLib.Tests/src/QuicKeyDiscardTests.pas
+  s_671f8b9dad349d::t_defcd97f75c1db 123,130-134
+QuicLib.Tests/src/QuicPathValidationTests.pas
+  s_671f8b9dad349d::t_aafa80a1523f89 180,193-194,206-209,233-236,286-287,1743-1762,2057,2068,2071-2080,2084-2189,3037-3127,3794,3803,3806-3810,3813-3814,3816-3817,3819,3821-3831
+QuicLib.Tests/src/QuicStreamLimitTests.pas
+  s_671f8b9dad349d::t_fa6768c571f504 64,240-267
+QuicLib/src/Connection/QlpPacketizer.pas
+  s_671f8b9dad349d::t_4c4edf2a455b15 81-82,157-161,166
+QuicLib/src/Connection/QlpQuicConnection.pas
+  s_671f8b9dad349d::t_567563260951d8 502-507,652,767-770,784,2895,2906,2914-2949,3047-3053,3057-3078,4410-4411,4440-4443,4521,4969-4971,4974-4985,5709,5822,5824-5825
+QuicLib/src/Driver/QlpQuicEndpointDriver.pas
+  s_671f8b9dad349d::t_196785e20ad189 110-117,133,324-355,539,761,766,768-769
+QuicLib/src/Endpoint/QlpQuicEndpoint.pas
+  s_671f8b9dad349d::t_e2c4497a203676 123
+QuicLib/src/Recovery/QlpLossDetector.pas
+  s_671f8b9dad349d::t_c0b9857aed2fa2 89,107-114,168-169,265-273,279-280,286,298,304-306,308,318-327
+QuicLib/src/Recovery/QlpSentPackets.pas
+  s_671f8b9dad349d::t_f4d04e1666fe92 87-88,107,109,145-147,342-360,378-380,425
+QuicLib/src/Stream/QlpFlowControl.pas
+  s_671f8b9dad349d::t_12387b6c700659 27-28,42-45,78-84,87,90-95
+QuicLib/src/Stream/QlpStreamManager.pas
+  s_671f8b9dad349d::t_7ec6839cb17886 98,417-418,461-466,907,909-911
+docs/sans-io-driving.md
+  s_671f8b9dad349d::t_7e477ef71921c1 230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "505965cdb7985494681c0f61ce211b2af606f336",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
