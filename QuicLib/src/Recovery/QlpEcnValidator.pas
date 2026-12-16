@@ -57,7 +57,7 @@ type
     FFirstMark: UInt64;
     // marking was suspended by probe timeouts, in Unknown: the next acknowledgment decides
     FSuspended: Boolean;
-    // this testing is the retest that follows a suspension, in Testing
+    // this testing is a retest, after a suspension or an undecided test, in Testing
     FRetest: Boolean;
     // an acknowledgment of its own marks came while testing and gave no verdict
     FUndecided: Boolean;
