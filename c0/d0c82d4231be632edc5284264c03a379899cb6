@@ -1,0 +1,19 @@
+.github/workflows/ci/targets.json
+  s_671f8b9dad349d::t_97a8568cd06b66 5-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0d0c82d4231be632edc5284264c03a379899cb6",
+  "prompts": {},
+  "sessions": {
+    "s_671f8b9dad349d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc04a41-f7ad-455d-b9fc-e10bfbd28142",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
