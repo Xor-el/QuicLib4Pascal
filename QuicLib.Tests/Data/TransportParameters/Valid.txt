@@ -1,0 +1,21 @@
+# Transport parameter bodies that decode, each in the order of its identifiers where the name does
+# not say otherwise (RFC 9000 18, RFC 9221 3, RFC 9287 3, RFC 9368 3).
+# Columns: name | sender | hex | expected fields as name:value pairs separated by ";".
+# Numbers are decimal, byte strings hex. A field not listed must be absent.
+# rfc9001_a2_client is the quic_transport_parameters body inside the ClientHello of RFC 9001 A.2.
+empty             | server |    |
+rfc9001_a2_client | client | 0408ffffffffffffffff05048000ffff07048000ffff0801100104800075300901100f088394c8f03e51570806048000ffff | data:4611686018427387903;bidilocal:65535;uni:65535;streamsbidi:16;idle:30000;streamsuni:16;iscid:8394c8f03e515708;bidiremote:65535
+server_every      | server | 00088394c8f03e515708 010480007530 0210000102030405060708090a0b0c0d0e0f 030245ac 04048010 0000 05024400 06024400 07024400 080110 090103 0a0103 0b0119 0c00 0d31c000020101bb20010db800000000000000000000000101bb0811223344556677880f0e0d0c0b0a09080706050403020100 0e0104 0f04a1a2a3a4 1004aabbccdd 1108000000010000 0001 20048000ffff 6ab200 | odcid:8394c8f03e515708;idle:30000;token:000102030405060708090a0b0c0d0e0f;udp:1452;data:1048576;bidilocal:1024;bidiremote:1024;uni:1024;streamsbidi:16;streamsuni:3;ackexp:3;ackdelay:25;migration:1;preferred:c0000201/443/20010db8000000000000000000000001/443/1122334455667788/0f0e0d0c0b0a09080706050403020100;cidlimit:4;iscid:a1a2a3a4;rscid:aabbccdd;chosen:1;available:1;datagram:65535;grease:1
+client_greased    | client | 1b03010203 0f00 6ab200 | iscid:;grease:1
+unknown_ids       | client | 0f00 4100020000 80ff1234 00 | iscid:
+repeated_unknown  | client | 1b00 21 00 1b00 |
+udp_smallest      | client | 030244b0 | udp:1200
+ack_exponent_most | client | 0a0114 | ackexp:20
+ack_delay_most    | client | 0b027fff | ackdelay:16383
+cid_limit_least   | client | 0e0102 | cidlimit:2
+streams_most      | client | 0808d000000000000000 0908d000000000000000 | streamsbidi:1152921504606846976;streamsuni:1152921504606846976
+non_minimal_ids   | client | 400f 4001 07 | iscid:07
+version_info_two  | client | 110c6b3343cf000000016b3343cf | chosen:1798521807;available:1,1798521807
+server_no_chosen  | server | 1108000000016b3343cf | chosen:1;available:1798521807
+server_no_offer   | server | 110400000001 | chosen:1;available:
+datagram_zero     | client | 200100 | datagram:0

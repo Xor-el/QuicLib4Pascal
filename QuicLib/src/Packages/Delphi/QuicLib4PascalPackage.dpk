@@ -1,0 +1,161 @@
+package QuicLib4PascalPackage;
+
+{$WARNINGS OFF}
+{$HINTS OFF}
+{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS OFF}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DEFINE RELEASE}
+{$ENDIF IMPLICITBUILDING}
+{$RUNONLY}
+{$IMPLICITBUILD ON}
+
+requires
+  rtl,
+  TlsLib4PascalPackage;
+
+contains
+  QlpQuicExceptions in '..\..\Common\QlpQuicExceptions.pas',
+  QlpQuicCommonTypes in '..\..\Common\QlpQuicCommonTypes.pas',
+  QlpQuicVersions in '..\..\Common\QlpQuicVersions.pas',
+  QlpQuicTransportErrorCodes in '..\..\Common\QlpQuicTransportErrorCodes.pas',
+  QlpArrayUtilities in '..\..\Common\QlpArrayUtilities.pas',
+  QlpBitOperations in '..\..\Common\QlpBitOperations.pas',
+  QlpBinaryPrimitives in '..\..\Common\QlpBinaryPrimitives.pas',
+  QlpIpLiteral in '..\..\Common\QlpIpLiteral.pas',
+  QlpDataEncoding in '..\..\Common\QlpDataEncoding.pas',
+  QlpQuicVarInt in '..\..\Common\QlpQuicVarInt.pas',
+  QlpQuicReader in '..\..\Common\QlpQuicReader.pas',
+  QlpQuicWriter in '..\..\Common\QlpQuicWriter.pas',
+  QlpIQuicSecretBuffer in '..\..\Interfaces\Security\QlpIQuicSecretBuffer.pas',
+  QlpQuicSecureMemory in '..\..\Security\QlpQuicSecureMemory.pas',
+  QlpQuicSecretBuffer in '..\..\Security\QlpQuicSecretBuffer.pas',
+  QlpQuicCryptoTypes in '..\..\Crypto\QlpQuicCryptoTypes.pas',
+  QlpIQuicCryptoProvider in '..\..\Interfaces\Crypto\QlpIQuicCryptoProvider.pas',
+  QlpDefaultQuicCryptoProvider in '..\..\Crypto\Backends\QlpDefaultQuicCryptoProvider.pas',
+  QlpCipherSuiteFacts in '..\..\Protection\QlpCipherSuiteFacts.pas',
+  QlpQuicHkdfLabel in '..\..\Protection\QlpQuicHkdfLabel.pas',
+  QlpVersionCrypto in '..\..\Protection\QlpVersionCrypto.pas',
+  QlpPacketKeyDerivation in '..\..\Protection\QlpPacketKeyDerivation.pas',
+  QlpKeyPhaseState in '..\..\Protection\QlpKeyPhaseState.pas',
+  QlpHeaderProtection in '..\..\Protection\QlpHeaderProtection.pas',
+  QlpRetryIntegrity in '..\..\Protection\QlpRetryIntegrity.pas',
+  QlpPacketNumber in '..\..\Packet\QlpPacketNumber.pas',
+  QlpQuicPacketHeader in '..\..\Packet\QlpQuicPacketHeader.pas',
+  QlpCoalescedDatagram in '..\..\Packet\QlpCoalescedDatagram.pas',
+  QlpQuicVersionNegotiationPacket in '..\..\Packet\QlpQuicVersionNegotiationPacket.pas',
+  QlpQuicRetryPacket in '..\..\Packet\QlpQuicRetryPacket.pas',
+  QlpPacketBuilder in '..\..\Packet\QlpPacketBuilder.pas',
+  QlpQuicFrameTypes in '..\..\Frame\QlpQuicFrameTypes.pas',
+  QlpAckRanges in '..\..\Frame\QlpAckRanges.pas',
+  QlpQuicFrame in '..\..\Frame\QlpQuicFrame.pas',
+  QlpQuicFrameReader in '..\..\Frame\QlpQuicFrameReader.pas',
+  QlpQuicFrameWriter in '..\..\Frame\QlpQuicFrameWriter.pas',
+  QlpQuicTransportParameterIds in '..\..\TransportParameters\QlpQuicTransportParameterIds.pas',
+  QlpQuicVersionInformation in '..\..\TransportParameters\QlpQuicVersionInformation.pas',
+  QlpQuicTransportParameters in '..\..\TransportParameters\QlpQuicTransportParameters.pas',
+  QlpQuicTlsTypes in '..\..\Tls\QlpQuicTlsTypes.pas',
+  QlpIQuicTls in '..\..\Interfaces\Tls\QlpIQuicTls.pas',
+  QlpCryptoStreams in '..\..\CryptoStream\QlpCryptoStreams.pas',
+  QlpDefaultQuicTls in '..\..\Tls\Backends\QlpDefaultQuicTls.pas',
+  QlpQuicTimeMath in '..\..\Common\QlpQuicTimeMath.pas',
+  QlpQuicCongestionTypes in '..\..\Congestion\QlpQuicCongestionTypes.pas',
+  QlpRecoveryTypes in '..\..\Recovery\QlpRecoveryTypes.pas',
+  QlpRttEstimator in '..\..\Recovery\QlpRttEstimator.pas',
+  QlpSentPackets in '..\..\Recovery\QlpSentPackets.pas',
+  QlpLossDetector in '..\..\Recovery\QlpLossDetector.pas',
+  QlpDeliveryRate in '..\..\Recovery\QlpDeliveryRate.pas',
+  QlpAckManager in '..\..\Recovery\QlpAckManager.pas',
+  QlpEcnValidator in '..\..\Recovery\QlpEcnValidator.pas',
+  QlpICongestionController in '..\..\Interfaces\Congestion\QlpICongestionController.pas',
+  QlpNewRenoController in '..\..\Congestion\QlpNewRenoController.pas',
+  QlpCubicController in '..\..\Congestion\QlpCubicController.pas',
+  QlpBbrController in '..\..\Congestion\QlpBbrController.pas',
+  QlpPacer in '..\..\Congestion\QlpPacer.pas',
+  QlpIQuicConfig in '..\..\Interfaces\Config\QlpIQuicConfig.pas',
+  QlpQuicConfigTypes in '..\..\Config\QlpQuicConfigTypes.pas',
+  QlpQuicConfigBuilders in '..\..\Config\QlpQuicConfigBuilders.pas',
+  QlpQuicLib in '..\..\Facade\QlpQuicLib.pas',
+  QlpQuicConnectionHandle in '..\..\Common\QlpQuicConnectionHandle.pas',
+  QlpQuicConnectionTypes in '..\..\Connection\QlpQuicConnectionTypes.pas',
+  QlpQuicEndpointTypes in '..\..\Endpoint\QlpQuicEndpointTypes.pas',
+  QlpQuicTraceTypes in '..\..\Telemetry\QlpQuicTraceTypes.pas',
+  QlpIQuicTraceSink in '..\..\Interfaces\Telemetry\QlpIQuicTraceSink.pas',
+  QlpIQlogOutput in '..\..\Interfaces\Telemetry\QlpIQlogOutput.pas',
+  QlpQlogWriter in '..\..\Telemetry\QlpQlogWriter.pas',
+  QlpQlogFileOutput in '..\..\Telemetry\QlpQlogFileOutput.pas',
+  QlpIQuicDatagrams in '..\..\Interfaces\Datagram\QlpIQuicDatagrams.pas',
+  QlpIQuicPaths in '..\..\Interfaces\Connection\QlpIQuicPaths.pas',
+  QlpIQuicPeerVerdict in '..\..\Interfaces\Connection\QlpIQuicPeerVerdict.pas',
+  QlpIQuicConnection in '..\..\Interfaces\Connection\QlpIQuicConnection.pas',
+  QlpIQuicDriverDirtyList in '..\..\Interfaces\Driver\QlpIQuicDriverDirtyList.pas',
+  QlpQuicPeerVerdicts in '..\..\Connection\QlpQuicPeerVerdicts.pas',
+  QlpEarlyDataContext in '..\..\Connection\QlpEarlyDataContext.pas',
+  QlpPacketSpaceState in '..\..\Connection\QlpPacketSpaceState.pas',
+  QlpConnectionTimers in '..\..\Connection\QlpConnectionTimers.pas',
+  QlpCloseState in '..\..\Connection\QlpCloseState.pas',
+  QlpPacketizer in '..\..\Connection\QlpPacketizer.pas',
+  QlpQuicConnection in '..\..\Connection\QlpQuicConnection.pas',
+  QlpSpanSet in '..\..\Common\QlpSpanSet.pas',
+  QlpUInt64Map in '..\..\Common\QlpUInt64Map.pas',
+  QlpQuicStreamId in '..\..\Stream\QlpQuicStreamId.pas',
+  QlpFlowControl in '..\..\Stream\QlpFlowControl.pas',
+  QlpRecvStream in '..\..\Stream\QlpRecvStream.pas',
+  QlpSendStream in '..\..\Stream\QlpSendStream.pas',
+  QlpStreamTypes in '..\..\Stream\QlpStreamTypes.pas',
+  QlpStreamCollections in '..\..\Stream\QlpStreamCollections.pas',
+  QlpStreamManager in '..\..\Stream\QlpStreamManager.pas',
+  QlpIQuicStreams in '..\..\Interfaces\Stream\QlpIQuicStreams.pas',
+  QlpIQuicWallClock in '..\..\Interfaces\Common\QlpIQuicWallClock.pas',
+  QlpIQuicMonotonicClock in '..\..\Interfaces\Common\QlpIQuicMonotonicClock.pas',
+  QlpWindowsDynamicLibrary in '..\..\Common\QlpWindowsDynamicLibrary.pas',
+  QlpPosixDynamicLibrary in '..\..\Common\QlpPosixDynamicLibrary.pas',
+  QlpDynamicLibrary in '..\..\Common\QlpDynamicLibrary.pas',
+  QlpQuicWindowsSystemTime in '..\..\Common\QlpQuicWindowsSystemTime.pas',
+  QlpQuicPosixSystemTime in '..\..\Common\QlpQuicPosixSystemTime.pas',
+  QlpQuicSystemTime in '..\..\Common\QlpQuicSystemTime.pas',
+  QlpQuicSystemWallClock in '..\..\Common\QlpQuicSystemWallClock.pas',
+  QlpQuicSystemMonotonicClock in '..\..\Common\QlpQuicSystemMonotonicClock.pas',
+  QlpQuicTokenTypes in '..\..\Endpoint\QlpQuicTokenTypes.pas',
+  QlpIConnectionIdGenerator in '..\..\Interfaces\Endpoint\QlpIConnectionIdGenerator.pas',
+  QlpITokenCodec in '..\..\Interfaces\Endpoint\QlpITokenCodec.pas',
+  QlpITokenLog in '..\..\Interfaces\Endpoint\QlpITokenLog.pas',
+  QlpITokenStore in '..\..\Interfaces\Endpoint\QlpITokenStore.pas',
+  QlpRandomConnectionIdGenerator in '..\..\Endpoint\QlpRandomConnectionIdGenerator.pas',
+  QlpTokenCodec in '..\..\Endpoint\QlpTokenCodec.pas',
+  QlpTokenLog in '..\..\Endpoint\QlpTokenLog.pas',
+  QlpTokenStore in '..\..\Endpoint\QlpTokenStore.pas',
+  QlpStatelessReset in '..\..\Packet\QlpStatelessReset.pas',
+  QlpConnectionIds in '..\..\Connection\QlpConnectionIds.pas',
+  QlpPathValidator in '..\..\Path\QlpPathValidator.pas',
+  QlpPathMtu in '..\..\Path\QlpPathMtu.pas',
+  QlpQuicPath in '..\..\Path\QlpQuicPath.pas',
+  QlpConnectionPaths in '..\..\Path\QlpConnectionPaths.pas',
+  QlpDatagramQueue in '..\..\Datagram\QlpDatagramQueue.pas',
+  QlpIQuicIncoming in '..\..\Interfaces\Endpoint\QlpIQuicIncoming.pas',
+  QlpIQuicEndpoint in '..\..\Interfaces\Endpoint\QlpIQuicEndpoint.pas',
+  QlpQuicRouteMap in '..\..\Endpoint\QlpQuicRouteMap.pas',
+  QlpQuicEndpoint in '..\..\Endpoint\QlpQuicEndpoint.pas',
+  QlpIQuicEndpointDriver in '..\..\Interfaces\Driver\QlpIQuicEndpointDriver.pas',
+  QlpQuicEndpointDriver in '..\..\Driver\QlpQuicEndpointDriver.pas';
+
+end.

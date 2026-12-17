@@ -1,0 +1,169 @@
+name: QUIC interop runner
+
+# The QUIC interop runner, with its network simulator and packet captures, over the endpoint
+# image: monthly and on demand, both only once this file is on the default branch. The direct
+# matrix of make.yml covers every push.
+on:
+  schedule:
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      peers:
+        description: >-
+          Comma-separated peers: ngtcp2, openssl, picoquic, neqo, quinn, quiche (empty for all)
+        default: ''
+        type: string
+      cells:
+        description: Comma-separated cells (empty for all)
+        default: ''
+        type: string
+      unlisted:
+        description: Try the target cells not yet on the allowlist, without failing or verifying
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FPC_VERSION: 3.2.2
+  LAZARUS_BRANCH: lazarus_4_4
+  LAZARUS_REPO: https://github.com/fpc/Lazarus.git
+  MAKE_BUILD_BACKEND: fpc
+  MAKE_PACKAGE_SCOPE: required
+  MAKE_DEFINES: ''
+  MAKE_RUN_BENCHMARK: false
+  MAKE_TEST_REPEAT: 1
+  MAKE_LAZBUILD_GUI: false
+  CI_DEBUG: '0'
+  FPC_TARGET: x86_64-linux
+
+jobs:
+  runner:
+    name: "Interop runner: Linux x86_64"
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Build
+        shell: bash
+        run: bash .github/workflows/ci/native-build.sh
+
+      - name: Compile the interop endpoint
+        shell: bash
+        env:
+          QUIC_DIRECT: endpoint
+        run: bash .github/workflows/ci/interop/interop-build.sh
+
+      - name: Read the pins
+        id: pins
+        shell: bash
+        run: |
+          python3 -I -c 'import json, sys
+          pins = json.load(open(sys.argv[1]))
+          print("openssl=" + pins["sources"]["openssl"]["tag"])
+          print("openssl_repository=" + pins["sources"]["openssl"]["repository"])
+          print("runner=" + pins["runner"]["commit"])
+          print("simulator=" + pins["runner"]["images"]["simulator"])
+          print("base=" + pins["runner"]["images"]["endpoint-base"])' \
+            .github/workflows/ci/interop/quic-interop-peers.json >> "$GITHUB_OUTPUT"
+
+      - name: Build the endpoint image
+        shell: bash
+        env:
+          BASE: ${{ steps.pins.outputs.base }}
+        run: |
+          context="$RUNNER_TEMP/quiclib-image"
+          mkdir -p "$context"
+          cp QuicLib.Interop/Docker/Dockerfile QuicLib.Interop/Docker/run_endpoint.sh \
+            QuicLib.Interop/FreePascal.Interop/bin/QuicInteropEndpoint "$context/"
+          docker build --build-arg BASE="$BASE" -t quiclib-interop "$context"
+
+      - name: Build the OpenSSL image from its own Dockerfile
+        if: >-
+          github.event.inputs.peers == '' || github.event.inputs.peers == null ||
+          contains(github.event.inputs.peers, 'openssl')
+        shell: bash
+        env:
+          TAG: ${{ steps.pins.outputs.openssl }}
+          REPOSITORY: ${{ steps.pins.outputs.openssl_repository }}
+        run: |
+          git clone -q --depth 1 --branch "$TAG" "$REPOSITORY" "$RUNNER_TEMP/openssl"
+          context="$RUNNER_TEMP/openssl/test/quic-openssl-docker"
+          # its curl step builds curl's main branch, which no longer builds on OpenSSL's QUIC;
+          # only the http3 case runs curl, and that case is never a target
+          sed '/^# Build curl$/,/rm -rf \/curl$/d' "$context/Dockerfile" > "$context/Dockerfile.interop"
+          if grep -q 'curl\.git' "$context/Dockerfile.interop"; then
+            echo "::error::the curl step of OpenSSL's Dockerfile was not removed"
+            exit 1
+          fi
+          docker build -f "$context/Dockerfile.interop" --build-arg OPENSSL_BRANCH="$TAG" \
+            -t openssl-interop "$context"
+
+      - name: Pin the network simulator
+        shell: bash
+        env:
+          SIMULATOR: ${{ steps.pins.outputs.simulator }}
+        run: |
+          docker pull "$SIMULATOR"
+          docker tag "$SIMULATOR" martenseemann/quic-network-simulator:latest
+
+      - name: IPv6 filtering for the simulated network
+        shell: bash
+        run: sudo modprobe ip6table_filter
+
+      # the runner reads the captures with Wireshark's decoder, from 4.5 on
+      - name: Install Wireshark
+        shell: bash
+        run: |
+          sudo add-apt-repository -y ppa:wireshark-dev/stable
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tshark
+          version="$(tshark --version | sed -n '1s/.*) \([0-9]*\.[0-9]*\).*/\1/p')"
+          echo "tshark $version"
+          printf '4.5\n%s\n' "$version" | sort -V -C ||
+            { echo "::error::Wireshark 4.5 or later is required, found $version"; exit 1; }
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Fetch the interop runner
+        uses: actions/checkout@v7
+        with:
+          repository: quic-interop/quic-interop-runner
+          ref: ${{ steps.pins.outputs.runner }}
+          path: interop-runner
+          persist-credentials: false
+
+      - name: Install the runner's requirements
+        shell: bash
+        run: python3 -m pip install -r interop-runner/requirements.txt
+
+      - name: Run the cells
+        shell: bash
+        env:
+          PEERS: ${{ github.event.inputs.peers }}
+          CELLS: ${{ github.event.inputs.cells }}
+          UNLISTED: ${{ github.event.inputs.unlisted || 'false' }}
+        run: |
+          bash .github/workflows/ci/interop/run-quic-interop.sh interop-runner \
+            "$RUNNER_TEMP/interop-logs"
+
+      - name: Upload the cells' logs, captures, key logs and results
+        # a trial does not fail, and its logs are what it is run for
+        if: failure() || github.event.inputs.unlisted == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: quic-interop-logs
+          path: ${{ runner.temp }}/interop-logs
+          if-no-files-found: ignore

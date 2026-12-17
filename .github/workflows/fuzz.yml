@@ -1,0 +1,99 @@
+name: QUIC fuzz
+
+# A long run of the decoder, connection and endpoint fuzzer: monthly and on demand, both only
+# once this file is on the default branch. Every push runs the fixed-seed smoke in make.yml. The
+# seed is the first line of the run's output, and a failure prints its round: a dispatch with
+# that seed and that number of rounds reaches it again. The build step also runs the unit
+# suites, as that of every native job does.
+on:
+  schedule:
+    - cron: '0 3 2 * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes to fuzz for (1 to 60)
+        default: '45'
+        type: string
+      rounds:
+        description: Rounds to run instead of the minutes, to repeat a failure
+        default: ''
+        type: string
+      seed:
+        description: A seed to repeat, or random
+        default: random
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FPC_VERSION: 3.2.2
+  LAZARUS_BRANCH: lazarus_4_4
+  LAZARUS_REPO: https://github.com/fpc/Lazarus.git
+  MAKE_BUILD_BACKEND: fpc
+  MAKE_PACKAGE_SCOPE: required
+  MAKE_DEFINES: ''
+  MAKE_RUN_BENCHMARK: false
+  MAKE_TEST_REPEAT: 1
+  MAKE_LAZBUILD_GUI: false
+  CI_DEBUG: '0'
+  FPC_TARGET: x86_64-linux
+
+jobs:
+  fuzz:
+    name: "Fuzz: Linux x86_64"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Build
+        shell: bash
+        run: bash .github/workflows/ci/native-build.sh
+
+      - name: Compile the fuzzer and run its smoke
+        shell: bash
+        run: bash .github/workflows/ci/interop/interop-build.sh
+
+      - name: Fuzz
+        shell: bash
+        env:
+          MINUTES: ${{ github.event.inputs.minutes || '45' }}
+          ROUNDS: ${{ github.event.inputs.rounds }}
+          SEED: ${{ github.event.inputs.seed || 'random' }}
+        # the time limit ends a run that hangs, with the step failed and the log kept
+        run: |
+          if ! [[ "$MINUTES" =~ ^([1-9]|[1-5][0-9]|60)$ ]]; then
+            echo "::error::minutes must be 1 to 60"
+            exit 1
+          fi
+          budget=(--minutes "$MINUTES")
+          limit=4200
+          if [ -n "$ROUNDS" ]; then
+            if ! [[ "$ROUNDS" =~ ^[1-9][0-9]{0,6}$ ]]; then
+              echo "::error::rounds must be a positive number"
+              exit 1
+            fi
+            budget=(--rounds "$ROUNDS")
+            # a slower machine takes longer over the rounds of a run of 60 minutes
+            limit=6000
+          fi
+          timeout -k 5 "$limit" QuicLib.Interop/FreePascal.Interop/bin/QuicFuzz "${budget[@]}" \
+            --seed "$SEED" --corpus QuicLib.Interop/Data/Corpus 2>&1 | tee "$RUNNER_TEMP/fuzz.log"
+
+      # the log holds the seed and, for a failure, the input as a corpus line
+      - name: Upload the log
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quic-fuzz-log
+          path: ${{ runner.temp }}/fuzz.log
+          if-no-files-found: ignore

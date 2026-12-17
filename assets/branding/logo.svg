@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  QuicLib4Pascal project mark, concept 1 "Loop" (original artwork; not affiliated with the IETF, Embarcadero or Free Pascal).
+  A single stroke makes one loop and runs on, forming a Q; a packet is already ahead of it.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="q1t q1d">
+  <title id="q1t">QuicLib4Pascal</title>
+  <desc id="q1d">A single stroke makes one loop and runs on, forming a Q; a packet is already ahead of it.</desc>
+  <defs>
+    <linearGradient id="q1bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b2f8f"/>
+      <stop offset="100%" stop-color="#1c1650"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="26" fill="url(#q1bg)"/>
+  <path d="M85 76.5A32 32 0 1 0 56 95H84" fill="none" stroke="#f1efff" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="103" cy="95" r="7.5" fill="#fbbf24"/>
+</svg>
