@@ -1,0 +1,16 @@
+.github/FUNDING.yml
+  h_878efc035442cc 1-15
+.github/dependabot.yml
+  h_878efc035442cc 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d91f00d81f5eb3501a96038cb01969b1ebadb55c",
+  "prompts": {},
+  "humans": {
+    "h_878efc035442cc": {
+      "author": "Ugochukwu Mmaduekwe <ugo4brain@gmail.com>"
+    }
+  }
+}
